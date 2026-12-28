@@ -1,0 +1,27 @@
+<div class="billing">
+{% if owner %}
+<article class="hero"><small>INSTITUTE #{{org.pk}} · {{org.plan|upper}}</small><h2>{{students|length}} of {{limit}} seats</h2>
+<p>Monthly billing · ₹ INR · 12 scheduled cycles. Trial includes 30 seats. If a plan lapses, existing records stay accessible.</p>
+{% if not sub_on %}Subscriptions offline · Connect a platform Razorpay account to activate.{% endif %}</article>
+<div class="stats">{% for name,price in plans %}<article><b>{{name}}</b><strong>₹{{price.0}} / mo</strong>{{price.1}} students
+<form method="post" action="/billing/action/">{% csrf_token %}<input type="hidden" name="plan" value="{{name}}"><div><label><input type="checkbox" required name="agree" value="yes"> I agree to the monthly terms above</label></div><button name="op" value="subscribe" {% if not sub_on %}disabled{% endif %}>Choose plan</button></form></article>{% endfor %}</div>
+{% endif %}
+<article><h2>Course fees</h2><p>{% if fee_on %}Create one checkout for the full remaining balance. Complete it under Payment requests below.{% else %}Online collection is off. Your institute must connect its Razorpay account.{% endif %}</p>
+{% for s in students %}<div class="line"><b>{{s}} · ₹{{s.due}} due</b>{% if s.due > 0 %}<form action="/billing/action/" method="post">{% csrf_token %}<input type="hidden" name="student" value="{{s.pk}}"><button name="op" value="pay" {% if not fee_on %}disabled{% endif %}>Create checkout</button></form>{% endif %}</div>{% empty %}No learners enrolled.{% endfor %}</article>
+<article><h2>Payment requests</h2>{% for c in orders %}<div class="line"><div><b>#{{c.pk}} · {{c.student|default:c.plan}} · ₹{{c.amount}}</b><small>{{c.status|upper}} {% if c.until %} · Cycle ends {{c.until|date:"d M Y"}}{% endif %}{% if c.cancel_pending %} · Cancellation requested{% endif %}</small>
+{% if c.status == 'review' %}Reconcile manually · {{c.reference.hex}}{% endif %}</div>
+{% if c.receipt %}<a href="/receipt/{{c.receipt_id}}/">View receipt ↗</a>{% elif c.status != 'cancelled' and c.status != 'expired' and c.status != 'completed' %}
+<form action="/billing/action/" method="post">{% csrf_token %}<input type="hidden" name="checkout" value="{{c.pk}}">
+{% if c.status == 'created' and c.url %}<a href="{{c.url}}" rel="noopener noreferrer" target="_blank">Open Razorpay ↗</a>{% endif %} <button name="op" value="refresh">Refresh</button>
+{% if owner and c.status == 'active' and not c.cancel_pending %}<label><input type="checkbox" name="agree" value="yes"> Confirm cancellation</label> <button name="op" value="cancel">Cancel at cycle end</button>{% endif %}</form>{% endif %}</div>
+{% empty %}No checkouts yet.{% endfor %}</article>
+{% if owner %}
+<details open><summary>Fee reminders</summary><p>SMS {% if sms %}enabled{% else %}off{% endif %} · WhatsApp {% if wa %}enabled{% else %}off{% endif %} · One reminder per channel per learner every 24 hours.</p>
+<form method="post" action="/billing/action/">{% csrf_token %}<input type="hidden" name="token" value="{{token}}">
+<label>Recipient<select name="student" required><option value="">Select student</option>{% for s in students %}<option value="{{s.pk}}">{{s}} · ending {{s.phone|slice:"-4"}} · ₹{{s.due}}</option>{% endfor %}</select></label>
+<label>Channel<select name="channel"><option>SMS</option><option>WhatsApp</option></select></label>
+<div><label><input type="checkbox" name="agree" value="yes"> I verified the recipient and their explicit permission for this channel.</label></div>
+<button name="op" value="allow">Record consent</button><button name="op" value="revoke">Revoke</button><button name="op" value="send">Send reminder</button></form>
+{% for c in consents %}<div class="line">{{c.student}} · {{c.channel}} · {{c.allowed|yesno:"Opted in,Revoked"}} · {{c.created|date:"j M H:i"}}</div>{% endfor %}</details>
+<details><summary>Recent activity</summary>{% for e in events %}<div class="line">{{e.label}} <small>{{e.actor|default:"Gateway"}} · {{e.created|date:"d M H:i"}}</small></div>{% empty %}No activity yet.{% endfor %}</details>
+{% endif %}</div>

@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block body %}<main class="auth"><article><div class="logo"><img src="/static/icon.svg">EduPilot <i>AI</i></div>
+
+<h1>{% if change %}Change password{% elif join %}Create your institute{% else %}Welcome back{% endif %}</h1>
+<form method="post">{% csrf_token %}{{form.as_div}}<button>{% if change %}Save password{% elif join %}Create workspace{% else %}Sign in →{% endif %}</button></form>
+<p>{% if change %}<a href="/">Back to dashboard</a>{% elif join %}<a href="/login/">Sign in instead</a>{% else %}New here? <a href="/join/">Register your institute</a>{% endif %}</p></article></main>{% endblock %}
