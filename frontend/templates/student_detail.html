@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% block body %}
+<aside><div class="logo"><img src="/static/icon.svg" alt="EduPilot AI">EduPilot <i>AI</i></div><small>WORKSPACE</small>
+<nav>{% for item in nav %}<a class="{% if page == item %}active{% endif %}" href="/app/{{item|urlencode}}/"><span data-icon="{{item}}"></span>{{item}}</a>{% endfor %}</nav>
+<div class="profile"><strong>{{user}}</strong><p>{{m.role}} · {{org.plan}}</p><a href="/password/">Password</a><form method="post" action="/logout/">{% csrf_token %}<button class="plain">Sign out</button></form></div></aside>
+<main class="desk"><header><button id="menu" aria-label="Menu">☰</button><b>{{org}}</b><span>{{today|date:"D, j M Y"}}</span><button id="theme" aria-label="Toggle dark mode">◐</button></header>
+<section>
+{% for msg in messages %}<div class="alert alert-{{msg.tags|default:'info'}}" role="{% if 'error' in msg.tags %}alert{% else %}status{% endif %}"><span>{{msg}}</span><button type="button" class="alert-close" aria-label="Dismiss notification">×</button></div>{% endfor %}
+<div class="row">
+<div class="actions">
+{% if student.photo %}<img class="avatar" src="/file/photo/{{student.pk}}/" alt="{{student.name}}">{% else %}<div class="avatar avatar-fallback">{{student.name|slice:":1"|upper}}</div>{% endif %}
+<div><small>STUDENT #{{student.pk}}{% if student.archived %} · ARCHIVED{% endif %}</small><h1>{{student.name}}</h1><p>{{student.batch}} · {{student.phone}}{% if student.school_class %} · {{student.school_class}}{% endif %}</p></div>
+</div>
+<div class="actions">
+<a class="btn-sm btn-outline-app" href="/student/{{student.pk}}/id-card/">ID Card ↗</a>
+<a class="btn-sm btn-outline-app" href="/student/{{student.pk}}/report/">Report Card ↗</a>
+{% if owner %}<a class="btn-sm btn-outline-app" href="/student/{{student.pk}}/edit/">Edit</a>
+<form method="post" action="/student/{{student.pk}}/edit/">{% csrf_token %}{% if student.archived %}<button name="op" value="restore" class="btn-sm">Restore</button>{% else %}<button name="op" value="archive" class="btn-sm btn-danger">Archive</button>{% endif %}</form>{% endif %}
+</div>
+</div>
+
+<div class="stats">
+<article>Net course fee<strong>₹{{net_fee}}</strong><small>{% if student.discount %}₹{{student.fee}} − ₹{{student.discount}} discount{% else %}Full fee{% endif %}</small></article>
+<article>Fees paid<strong>₹{{paid}}</strong><small>Active receipts</small></article>
+<article>Balance due<strong>₹{{due}}</strong><small>Remaining</small></article>
+<article>Attendance<strong>{% if att_pct != None %}{{att_pct}}%{% else %}–{% endif %}</strong><small>{{att_present}} / {{att_total}} days</small></article>
+</div>
+
+<article><h2>Profile details</h2>
+<div class="line"><b>Parent / Guardian</b><span>{{student.parent_name|default:"–"}}</span></div>
+<div class="line"><b>Mobile / Alternate</b><span>{{student.phone}}{% if student.alt_phone %} / {{student.alt_phone}}{% endif %}</span></div>
+<div class="line"><b>School / Class</b><span>{{student.school_class|default:"–"}}</span></div>
+<div class="line"><b>Address</b><span>{{student.address|default:"–"}}</span></div>
+<div class="line"><b>Admitted</b><span>{{student.admitted|date:"d M Y"}}</span></div>
+</article>
+
+<article><h2>Installment schedule</h2>
+{% for inst in installments %}
+<div class="line"><div><b>{{inst.title}} · ₹{{inst.amount}}</b><p>Due {{inst.due_date|date:"d M Y"}}</p></div>
+<div class="actions"><span class="badge {% if inst.status == 'Paid' %}badge-ok{% elif inst.status == 'Overdue' %}badge-bad{% else %}badge-warn{% endif %}">{{inst.status}}</span>
+{% if owner %}<form method="post">{% csrf_token %}<input type="hidden" name="iid" value="{{inst.pk}}"><button name="op" value="del_installment" class="btn-sm btn-danger">Remove</button></form>{% endif %}</div></div>
+{% empty %}<p>No installments scheduled.</p>{% endfor %}
+{% if owner and inst_form %}<details><summary>＋ Add installment</summary><form method="post">{% csrf_token %}{{inst_form.as_div}}<button name="op" value="add_installment">Save installment</button></form></details>{% endif %}
+</article>
+
+<article><h2>Fee ledger &amp; receipts</h2>
+{% for p in student_payments %}
+<a class="line" href="/receipt/{{p.pk}}/"><span>{{p.invoice_no|default:p.pk}} · {{p.method}} · {{p.created|date:"d M Y, H:i"}} IST {% if p.voided %}<span class="badge badge-bad">VOIDED</span>{% endif %}</span><b>₹{{p.amount}} ↗</b></a>
+{% empty %}<p>No payments recorded yet.</p>{% endfor %}
+</article>
+
+<article><h2>Exam results</h2>
+{% for res in results %}
+<div class="line"><div><a href="/exam/{{res.exam_id}}/"><b>{{res.exam.title}}</b></a><p>{{res.exam.subject|default:res.exam.kind}} · {{res.exam.exam_date|date:"d M Y"}}</p></div><b>{% if res.marks != None %}{{res.marks}} / {{res.exam.total_marks}} ({{res.percent}}%){% else %}Pending{% endif %}</b></div>
+{% empty %}<p>No published exam marks yet.</p>{% endfor %}
+</article>
+
+<article><h2>Recent attendance</h2>
+{% for a in recent_att %}
+<div class="line"><span>{{a.day|date:"D, d M Y"}}</span><span class="badge {% if a.present %}badge-ok{% else %}badge-bad{% endif %}">{{a.present|yesno:"Present,Absent"}}</span></div>
+{% empty %}<p>No attendance marked yet.</p>{% endfor %}
+</article>
+</section></main>{% endblock %}

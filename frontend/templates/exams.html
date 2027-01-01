@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block body %}
+<aside><div class="logo"><img src="/static/icon.svg" alt="EduPilot AI">EduPilot <i>AI</i></div><small>WORKSPACE</small>
+<nav>{% for item in nav %}<a class="{% if page == item %}active{% endif %}" href="/app/{{item|urlencode}}/"><span data-icon="{{item}}"></span>{{item}}</a>{% endfor %}</nav>
+<div class="profile"><strong>{{user}}</strong><p>{{m.role}} · {{org.plan}}</p><a href="/password/">Password</a><form method="post" action="/logout/">{% csrf_token %}<button class="plain">Sign out</button></form></div></aside>
+<main class="desk"><header><button id="menu" aria-label="Menu">☰</button><b>{{org}}</b><span>{{today|date:"D, j M Y"}}</span><button id="theme" aria-label="Toggle dark mode">◐</button></header>
+<section>
+{% for msg in messages %}<div class="alert alert-{{msg.tags|default:'info'}}" role="{% if 'error' in msg.tags %}alert{% else %}status{% endif %}"><span>{{msg}}</span><button type="button" class="alert-close" aria-label="Dismiss notification">×</button></div>{% endfor %}
+<div class="row"><div><small>{{m.role|upper}} PORTAL</small><h1>Exams &amp; Tests</h1></div></div>
+{% if form %}
+<details id="add" {% if form.errors %}open{% endif %}><summary>＋ Create exam / test</summary>
+<p>Choose <strong>Offline</strong> for classroom tests where you enter marks, or <strong>Online</strong> to run a timed MCQ test using your Practice questions.</p>
+<form method="post">{% csrf_token %}{{form.as_div}}<button>Save exam</button></form>
+</details>
+{% endif %}
+<article><h2>All exams</h2>
+{% for e in exams %}
+<div class="line">
+<div><a href="/exam/{{e.pk}}/"><b>{{e.title}}</b></a> <span class="badge">{{e.kind}}</span> {% if not e.published %}<span class="badge badge-warn">Draft</span>{% endif %}<p>{{e.batch}}{% if e.subject %} · {{e.subject}}{% endif %} · {{e.exam_date|date:"d M Y"}} · {{e.total_marks}} marks{% if e.kind == 'Online' %} · {{e.duration_minutes}} min{% endif %}</p></div>
+<div class="actions">
+{% if not staff and e.my_result and e.my_result.marks != None %}<span class="badge badge-ok">{{e.my_result.marks}} / {{e.total_marks}}</span>{% endif %}
+<a class="btn-sm btn-outline-app" href="/exam/{{e.pk}}/">{% if staff %}Manage / Marks{% elif e.kind == 'Online' and not e.my_result.submitted_at %}Take test →{% else %}View result{% endif %}</a>
+</div>
+</div>
+{% empty %}<p>No exams created yet.</p>{% endfor %}
+</article>
+</section></main>{% endblock %}

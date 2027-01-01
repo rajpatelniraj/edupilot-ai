@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% block body %}
+<aside><div class="logo"><img src="/static/icon.svg" alt="EduPilot AI">EduPilot <i>AI</i></div><small>WORKSPACE</small>
+<nav>{% for item in nav %}<a class="{% if page == item %}active{% endif %}" href="/app/{{item|urlencode}}/"><span data-icon="{{item}}"></span>{{item}}</a>{% endfor %}</nav>
+<div class="profile"><strong>{{user}}</strong><p>{{m.role}} · {{org.plan}}</p><a href="/password/">Password</a><form method="post" action="/logout/">{% csrf_token %}<button class="plain">Sign out</button></form></div></aside>
+<main class="desk"><header><button id="menu" aria-label="Menu">☰</button><b>{{org}}</b><span>{{today|date:"D, j M Y"}}</span><button id="theme" aria-label="Toggle dark mode">◐</button></header>
+<section>
+{% for msg in messages %}<div class="alert alert-{{msg.tags|default:'info'}}" role="{% if 'error' in msg.tags %}alert{% else %}status{% endif %}"><span>{{msg}}</span><button type="button" class="alert-close" aria-label="Dismiss notification">×</button></div>{% endfor %}
+<div class="row"><div><small>{{exam.batch}} · {{exam.kind}} · {{exam.exam_date|date:"d M Y"}}</small><h1>{{exam.title}}</h1></div><a class="btn-sm btn-outline-app" href="/app/Exams/">← Exams</a></div>
+
+{% if staff %}
+<article><h2>Enter / update marks (Out of {{exam.total_marks}})</h2>
+<form method="post">{% csrf_token %}
+<div class="table-wrap"><table class="report-table"><thead><tr><th>Student</th><th>Marks</th><th>Remarks</th></tr></thead><tbody>
+{% for s in roster %}<tr><td><a href="/student/{{s.pk}}/"><b>{{s}}</b></a></td><td><input type="number" step="0.01" min="0" max="{{exam.total_marks}}" name="m_{{s.pk}}" value="{% if s.res and s.res.marks != None %}{{s.res.marks}}{% endif %}"></td><td><input name="r_{{s.pk}}" value="{% if s.res %}{{s.res.remarks}}{% endif %}" placeholder="Optional remark"></td></tr>
+{% empty %}<tr><td colspan="3">No active students in this batch.</td></tr>{% endfor %}
+</tbody></table></div>
+<div class="actions"><button name="op" value="save_marks">Save marks</button></div>
+</form>
+<form method="post" class="void-box">{% csrf_token %}<button name="op" value="delete" class="btn-sm btn-danger">Delete exam</button></form>
+</article>
+
+<article><h2>Ranked results</h2>
+<div class="table-wrap"><table class="report-table"><thead><tr><th>Rank</th><th>Student</th><th>Marks</th><th>%</th><th>Remarks</th></tr></thead><tbody>
+{% for r in ranked %}<tr><td>{% if r.rank %}#{{r.rank}}{% else %}–{% endif %}</td><td><a href="/student/{{r.student_id}}/">{{r.student}}</a></td><td>{% if r.marks != None %}{{r.marks}} / {{exam.total_marks}}{% else %}–{% endif %}</td><td>{% if r.percent != None %}{{r.percent}}%{% else %}–{% endif %}</td><td>{{r.remarks}}</td></tr>
+{% empty %}<tr><td colspan="5">No marks saved yet.</td></tr>{% endfor %}
+</tbody></table></div>
+</article>
+{% elif m.role == 'Student' and exam.kind == 'Online' and exam_questions and not attempt.submitted_at %}
+<article>
+<div class="row"><h2>Online Test ({{exam.total_marks}} marks)</h2><span class="timer-pill">⏱ <span data-countdown="{{time_left}}"></span></span></div>
+{% if expired %}<div class="alert alert-warning"><span>Time limit elapsed. Submit your answers now.</span></div>{% endif %}
+<form method="post">{% csrf_token %}
+{% for q in exam_questions %}
+<div class="draft-card"><small>{{q.topic}}</small><h3>{{forloop.counter}}. {{q.prompt}}</h3>
+{% for code,opt in q.options %}<label class="option"><input type="radio" name="q_{{q.pk}}" value="{{code}}"> {{code}}. {{opt}}</label>{% endfor %}</div>
+{% endfor %}
+<button>Submit test</button>
+</form>
+</article>
+{% else %}
+<article><h2>Your result</h2>
+{% if my_result and my_result.marks != None %}
+<div class="stats"><article>Marks<strong>{{my_result.marks}} / {{exam.total_marks}}</strong></article><article>Percentage<strong>{{my_result.percent}}%</strong></article></div>
+{% if my_result.remarks %}<p>{{my_result.remarks}}</p>{% endif %}
+{% else %}<p>Marks have not been published yet.</p>{% endif %}
+</article>
+{% endif %}
+</section></main>{% endblock %}

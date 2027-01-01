@@ -22,6 +22,7 @@
 <label>Channel<select name="channel"><option>SMS</option><option>WhatsApp</option></select></label>
 <div><label><input type="checkbox" name="agree" value="yes"> I verified the recipient and their explicit permission for this channel.</label></div>
 <button name="op" value="allow">Record consent</button><button name="op" value="revoke">Revoke</button><button name="op" value="send">Send reminder</button></form>
+<form method="post" action="/billing/action/" class="inline-actions bulk-box">{% csrf_token %}<select name="channel"><option>SMS</option><option>WhatsApp</option></select><label><input type="checkbox" name="agree" value="yes" required> Send to all opted-in defaulters (respects 24h limit)</label><button name="op" value="bulk_send">Send bulk fee reminders</button></form>
 {% for c in consents %}<div class="line">{{c.student}} · {{c.channel}} · {{c.allowed|yesno:"Opted in,Revoked"}} · {{c.created|date:"j M H:i"}}</div>{% endfor %}</details>
 <details><summary>Recent activity</summary>{% for e in events %}<div class="line">{{e.label}} <small>{{e.actor|default:"Gateway"}} · {{e.created|date:"d M H:i"}}</small></div>{% empty %}No activity yet.{% endfor %}</details>
 {% endif %}</div>

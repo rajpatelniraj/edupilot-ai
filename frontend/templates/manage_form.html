@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block body %}
+<aside><div class="logo"><img src="/static/icon.svg" alt="EduPilot AI">EduPilot <i>AI</i></div><small>WORKSPACE</small>
+<nav>{% for item in nav %}<a class="{% if page == item %}active{% endif %}" href="/app/{{item|urlencode}}/"><span data-icon="{{item}}"></span>{{item}}</a>{% endfor %}</nav>
+<div class="profile"><strong>{{user}}</strong><p>{{m.role}} · {{org.plan}}</p><a href="/password/">Password</a><form method="post" action="/logout/">{% csrf_token %}<button class="plain">Sign out</button></form></div></aside>
+<main class="desk"><header><button id="menu" aria-label="Menu">☰</button><b>{{org}}</b><span>{{today|date:"D, j M Y"}}</span><button id="theme" aria-label="Toggle dark mode">◐</button></header>
+<section>
+{% for msg in messages %}<div class="alert alert-{{msg.tags|default:'info'}}" role="{% if 'error' in msg.tags %}alert{% else %}status{% endif %}"><span>{{msg}}</span><button type="button" class="alert-close" aria-label="Dismiss notification">×</button></div>{% endfor %}
+<div class="row"><div><small>{{page|upper}}</small><h1>{{heading}}</h1></div><a class="btn-sm btn-outline-app" href="{{back}}">← Back</a></div>
+<article>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}{{form.as_div}}<button name="op" value="save">Save changes</button></form>
+{% if can_delete %}
+<details class="void-box"><summary>Danger zone · Delete record</summary>
+<p>This action cannot be undone. Records linked to payment history cannot be deleted.</p>
+<form method="post">{% csrf_token %}<button name="op" value="delete" class="btn-danger">Confirm delete</button></form>
+</details>
+{% endif %}
+</article>
+</section></main>{% endblock %}

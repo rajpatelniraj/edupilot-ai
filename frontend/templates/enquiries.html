@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block body %}
+<aside><div class="logo"><img src="/static/icon.svg" alt="EduPilot AI">EduPilot <i>AI</i></div><small>WORKSPACE</small>
+<nav>{% for item in nav %}<a class="{% if page == item %}active{% endif %}" href="/app/{{item|urlencode}}/"><span data-icon="{{item}}"></span>{{item}}</a>{% endfor %}</nav>
+<div class="profile"><strong>{{user}}</strong><p>{{m.role}} · {{org.plan}}</p><a href="/password/">Password</a><form method="post" action="/logout/">{% csrf_token %}<button class="plain">Sign out</button></form></div></aside>
+<main class="desk"><header><button id="menu" aria-label="Menu">☰</button><b>{{org}}</b><span>{{today|date:"D, j M Y"}}</span><button id="theme" aria-label="Toggle dark mode">◐</button></header>
+<section>
+{% for msg in messages %}<div class="alert alert-{{msg.tags|default:'info'}}" role="{% if 'error' in msg.tags %}alert{% else %}status{% endif %}"><span>{{msg}}</span><button type="button" class="alert-close" aria-label="Dismiss notification">×</button></div>{% endfor %}
+<div class="row"><div><small>ADMISSIONS CRM</small><h1>Enquiries</h1></div>
+<div class="actions"><a class="btn-sm btn-outline-app" href="/app/Enquiries/">All</a>{% for st in statuses %}<a class="btn-sm {% if status_filter == st %}{% else %}btn-outline-app{% endif %}" href="/app/Enquiries/?status={{st|urlencode}}">{{st}}</a>{% endfor %}</div>
+</div>
+<details id="add" {% if form.errors %}open{% endif %}><summary>＋ Add enquiry / lead</summary>
+<form method="post">{% csrf_token %}{{form.as_div}}<button>Save enquiry</button></form>
+</details>
+<article>
+{% for e in enquiries %}
+<div class="line">
+<div>
+<b>{{e.name}}</b> <span class="badge {% if e.status == 'Converted' %}badge-ok{% elif e.status == 'Follow-up' %}badge-warn{% elif e.status == 'Closed' %}badge-bad{% endif %}">{{e.status}}</span>
+<p>{{e.phone}}{% if e.parent_name %} · Parent: {{e.parent_name}}{% endif %}{% if e.interested_batch %} · {{e.interested_batch}}{% endif %}{% if e.follow_up_date %} · Follow-up {{e.follow_up_date|date:"d M"}}{% endif %}</p>
+{% if e.notes %}<p><small>{{e.notes}}</small></p>{% endif %}
+</div>
+<div class="actions">
+{% if e.converted_student %}<a class="btn-sm btn-outline-app" href="/student/{{e.converted_student_id}}/">View student →</a>
+{% else %}
+<a class="btn-sm" href="/enquiry/{{e.pk}}/convert/">Convert to student →</a>
+<form method="post" class="inline-actions">{% csrf_token %}<input type="hidden" name="eid" value="{{e.pk}}"><select name="status">{% for st in statuses %}<option value="{{st}}" {% if e.status == st %}selected{% endif %}>{{st}}</option>{% endfor %}</select><button name="op" value="status" class="btn-sm btn-outline-app">Update</button><button name="op" value="delete" class="btn-sm btn-danger">Delete</button></form>
+{% endif %}
+</div>
+</div>
+{% empty %}<p>No enquiries yet.</p>{% endfor %}
+</article>
+</section></main>{% endblock %}

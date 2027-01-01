@@ -1,6 +1,8 @@
 from django.contrib.auth.models import User
 from django.db import models as m
 
+from .uploads import ASSIGNMENT_PATH, LESSON_PATH, PHOTO_PATH, SUBMISSION_PATH
+
 
 class Institute(m.Model):
     name = m.CharField(max_length=90)
@@ -37,15 +39,77 @@ class Batch(m.Model):
         return self.name
 
 
+DAYS = [
+    (0, "Mon"),
+    (1, "Tue"),
+    (2, "Wed"),
+    (3, "Thu"),
+    (4, "Fri"),
+    (5, "Sat"),
+    (6, "Sun"),
+]
+
+
+class ScheduleSlot(m.Model):
+    org = m.ForeignKey(Institute, on_delete=m.CASCADE)
+    batch = m.ForeignKey(Batch, on_delete=m.CASCADE, related_name="slots")
+    day = m.PositiveSmallIntegerField(choices=DAYS)
+    start_time = m.TimeField()
+    end_time = m.TimeField()
+    room = m.CharField(max_length=50, blank=True)
+
+    class Meta:
+        ordering = ["day", "start_time"]
+
+    def __str__(self):
+        return f"{self.batch} · {self.get_day_display()} {self.start_time:%H:%M}"
+
+
+class Holiday(m.Model):
+    org = m.ForeignKey(Institute, on_delete=m.CASCADE)
+    day = m.DateField()
+    title = m.CharField(max_length=80)
+
+    class Meta:
+        unique_together = ["org", "day"]
+        ordering = ["-day"]
+
+    def __str__(self):
+        return f"{self.day} · {self.title}"
+
+
 class Student(m.Model):
     batch = m.ForeignKey(Batch, on_delete=m.PROTECT)
     name = m.CharField(max_length=70)
     phone = m.CharField(max_length=15)
+    parent_name = m.CharField(max_length=70, blank=True)
+    alt_phone = m.CharField(max_length=15, blank=True)
+    school_class = m.CharField(max_length=60, blank=True, verbose_name="School / Class")
+    address = m.CharField(max_length=200, blank=True)
+    photo = m.FileField(upload_to=PHOTO_PATH, blank=True)
     fee = m.PositiveIntegerField(verbose_name="Course fee (₹)")
+    discount = m.PositiveIntegerField(default=0, verbose_name="Discount / Scholarship (₹)")
+    archived = m.BooleanField(default=False)
     admitted = m.DateField(auto_now_add=True)
+
+    def net_fee(self):
+        return max(0, self.fee - self.discount)
 
     def __str__(self):
         return f"{self.name} · #{self.pk}"
+
+
+class Installment(m.Model):
+    student = m.ForeignKey(Student, on_delete=m.CASCADE, related_name="installments")
+    title = m.CharField(max_length=60)
+    amount = m.PositiveIntegerField(verbose_name="Amount (₹)")
+    due_date = m.DateField()
+
+    class Meta:
+        ordering = ["due_date", "pk"]
+
+    def __str__(self):
+        return f"{self.student.name} · {self.title} (₹{self.amount})"
 
 
 class Payment(m.Model):
@@ -55,11 +119,25 @@ class Payment(m.Model):
         max_length=10, choices=[(i, i) for i in ["Cash", "UPI", "Bank", "Razorpay"]]
     )
     token = m.UUIDField(unique=True)
+    invoice_no = m.CharField(max_length=32, blank=True, db_index=True)
     by = m.ForeignKey(User, on_delete=m.PROTECT)
     created = m.DateTimeField(auto_now_add=True)
+    voided = m.BooleanField(default=False)
+    void_reason = m.CharField(max_length=160, blank=True)
+    voided_by = m.ForeignKey(
+        User, null=True, blank=True, on_delete=m.PROTECT, related_name="voided_payments"
+    )
+    voided_at = m.DateTimeField(null=True, blank=True)
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if not self.invoice_no:
+            code = f"INV-{self.student.batch.org_id}-{self.pk:05d}"
+            type(self).objects.filter(pk=self.pk).update(invoice_no=code)
+            self.invoice_no = code
 
     def __str__(self):
-        return f"Receipt #{self.pk} · ₹{self.amount}"
+        return f"{self.invoice_no or f'Receipt #{self.pk}'} · ₹{self.amount}"
 
 
 class Attendance(m.Model):
@@ -75,7 +153,64 @@ class Lesson(m.Model):
     batch = m.ForeignKey(Batch, on_delete=m.CASCADE)
     title = m.CharField(max_length=100)
     notes = m.TextField(max_length=6000)
+    attachment = m.FileField(upload_to=LESSON_PATH, blank=True)
+    link = m.URLField(max_length=300, blank=True, verbose_name="Video / Resource link")
     created = m.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.title
+
+
+class Announcement(m.Model):
+    org = m.ForeignKey(Institute, on_delete=m.CASCADE)
+    batch = m.ForeignKey(
+        Batch, null=True, blank=True, on_delete=m.CASCADE, help_text="Blank = all batches"
+    )
+    title = m.CharField(max_length=100)
+    body = m.TextField(max_length=1500)
+    pinned = m.BooleanField(default=False)
+    by = m.ForeignKey(User, on_delete=m.PROTECT)
+    created = m.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-pinned", "-pk"]
+
+    def __str__(self):
+        return self.title
+
+
+class Assignment(m.Model):
+    batch = m.ForeignKey(Batch, on_delete=m.CASCADE)
+    title = m.CharField(max_length=100)
+    instructions = m.TextField(max_length=3000)
+    due_date = m.DateField()
+    attachment = m.FileField(upload_to=ASSIGNMENT_PATH, blank=True)
+    by = m.ForeignKey(User, on_delete=m.PROTECT)
+    created = m.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-pk"]
+
+    def __str__(self):
+        return self.title
+
+
+class Submission(m.Model):
+    assignment = m.ForeignKey(
+        Assignment, on_delete=m.CASCADE, related_name="submissions"
+    )
+    student = m.ForeignKey(Student, on_delete=m.CASCADE)
+    note = m.TextField(max_length=1500, blank=True)
+    attachment = m.FileField(upload_to=SUBMISSION_PATH, blank=True)
+    submitted_at = m.DateTimeField(auto_now_add=True)
+    grade = m.CharField(max_length=20, blank=True)
+    feedback = m.CharField(max_length=300, blank=True)
+
+    class Meta:
+        unique_together = ["assignment", "student"]
+
+    def __str__(self):
+        return f"{self.student.name} · {self.assignment.title}"
 
 
 class Question(m.Model):
@@ -91,6 +226,9 @@ class Question(m.Model):
     def options(self):
         return zip("ABCD", [self.a, self.b, self.c, self.d])
 
+    def __str__(self):
+        return f"{self.topic}: {self.prompt[:40]}"
+
 
 class Answer(m.Model):
     student = m.ForeignKey(Student, on_delete=m.CASCADE)
@@ -99,6 +237,88 @@ class Answer(m.Model):
 
     class Meta:
         unique_together = ["student", "question"]
+
+
+class Exam(m.Model):
+    org = m.ForeignKey(Institute, on_delete=m.CASCADE)
+    batch = m.ForeignKey(Batch, on_delete=m.CASCADE)
+    title = m.CharField(max_length=100)
+    kind = m.CharField(
+        max_length=10,
+        choices=[("Offline", "Offline"), ("Online", "Online")],
+        default="Offline",
+    )
+    subject = m.CharField(max_length=60, blank=True)
+    exam_date = m.DateField()
+    total_marks = m.PositiveIntegerField(default=100)
+    duration_minutes = m.PositiveIntegerField(default=30)
+    published = m.BooleanField(default=True)
+    questions = m.ManyToManyField(Question, blank=True)
+    created = m.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-exam_date", "-pk"]
+
+    def __str__(self):
+        return f"{self.title} ({self.batch})"
+
+
+class ExamResult(m.Model):
+    exam = m.ForeignKey(Exam, on_delete=m.CASCADE, related_name="results")
+    student = m.ForeignKey(Student, on_delete=m.CASCADE)
+    marks = m.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    remarks = m.CharField(max_length=200, blank=True)
+    started_at = m.DateTimeField(null=True, blank=True)
+    submitted_at = m.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        unique_together = ["exam", "student"]
+
+    def __str__(self):
+        return f"{self.student.name} · {self.exam.title}: {self.marks}"
+
+
+class Enquiry(m.Model):
+    STATUS = [(i, i) for i in ["New", "Follow-up", "Converted", "Closed"]]
+    org = m.ForeignKey(Institute, on_delete=m.CASCADE)
+    name = m.CharField(max_length=70)
+    phone = m.CharField(max_length=15)
+    parent_name = m.CharField(max_length=70, blank=True)
+    interested_batch = m.ForeignKey(
+        Batch, null=True, blank=True, on_delete=m.SET_NULL
+    )
+    source = m.CharField(max_length=40, blank=True, verbose_name="Source (Walk-in / Call)")
+    status = m.CharField(max_length=15, choices=STATUS, default="New")
+    follow_up_date = m.DateField(null=True, blank=True)
+    notes = m.TextField(max_length=1000, blank=True)
+    converted_student = m.ForeignKey(
+        Student, null=True, blank=True, on_delete=m.SET_NULL
+    )
+    by = m.ForeignKey(User, on_delete=m.PROTECT)
+    created = m.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-pk"]
+
+    def __str__(self):
+        return f"{self.name} · {self.status}"
+
+
+class AIDraft(m.Model):
+    org = m.ForeignKey(Institute, on_delete=m.CASCADE)
+    batch = m.ForeignKey(Batch, null=True, blank=True, on_delete=m.SET_NULL)
+    by = m.ForeignKey(User, on_delete=m.PROTECT)
+    task = m.CharField(max_length=40)
+    language = m.CharField(max_length=15)
+    source_text = m.TextField(max_length=4000)
+    output = m.TextField(max_length=10000)
+    created = m.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-pk"]
+
+    def __str__(self):
+        return f"{self.task} ({self.language}) · #{self.pk}"
 
 
 class Hit(m.Model):
@@ -126,6 +346,7 @@ class Checkout(m.Model):
 class Delivery(m.Model):
     student = m.ForeignKey(Student, on_delete=m.PROTECT)
     channel = m.CharField(max_length=15)
+    kind = m.CharField(max_length=15, default="fee")
     actor = m.ForeignKey(User, on_delete=m.PROTECT)
     created = m.DateTimeField(auto_now_add=True)
     remote = m.CharField(max_length=80, blank=True)

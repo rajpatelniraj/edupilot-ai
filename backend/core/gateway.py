@@ -49,8 +49,10 @@ def capacity(org):
 
 
 def balance(student):
-    return student.fee - (
-        Payment.objects.filter(student=student).aggregate(paid=Sum("amount"))["paid"]
+    return student.net_fee() - (
+        Payment.objects.filter(student=student, voided=False).aggregate(
+            paid=Sum("amount")
+        )["paid"]
         or 0
     )
 
@@ -119,7 +121,10 @@ def start(member, student=None, plan=""):
                 raise Problem("No outstanding balance.")
         else:
             amount, limit = PLANS[plan]
-            if Student.objects.filter(batch__org=org).count() > limit:
+            if (
+                Student.objects.filter(batch__org=org, archived=False).count()
+                > limit
+            ):
                 raise Problem("Select a larger plan.")
         if (
             Checkout.objects.filter(org=org, student=student)

@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% block body %}
+<aside><div class="logo"><img src="/static/icon.svg" alt="EduPilot AI">EduPilot <i>AI</i></div><small>WORKSPACE</small>
+<nav>{% for item in nav %}<a class="{% if page == item %}active{% endif %}" href="/app/{{item|urlencode}}/"><span data-icon="{{item}}"></span>{{item}}</a>{% endfor %}</nav>
+<div class="profile"><strong>{{user}}</strong><p>{{m.role}} · {{org.plan}}</p><a href="/password/">Password</a><form method="post" action="/logout/">{% csrf_token %}<button class="plain">Sign out</button></form></div></aside>
+<main class="desk"><header><button id="menu" aria-label="Menu">☰</button><b>{{org}}</b><span>{{today|date:"D, j M Y"}}</span><button id="theme" aria-label="Toggle dark mode">◐</button></header>
+<section>
+{% for msg in messages %}<div class="alert alert-{{msg.tags|default:'info'}}" role="{% if 'error' in msg.tags %}alert{% else %}status{% endif %}"><span>{{msg}}</span><button type="button" class="alert-close" aria-label="Dismiss notification">×</button></div>{% endfor %}
+<div class="row"><div><small>{{assignment.batch}} · Due {{assignment.due_date|date:"d M Y"}}</small><h1>{{assignment.title}}</h1></div><a class="btn-sm btn-outline-app" href="/app/Classroom/">← Classroom</a></div>
+<article><div class="notes">{{assignment.instructions}}</div>{% if assignment.attachment %}<div class="lesson-links"><a class="btn-sm btn-outline-app" href="/file/assignment/{{assignment.pk}}/">Download worksheet ↓</a></div>{% endif %}
+{% if staff %}<form method="post" class="void-box">{% csrf_token %}<button name="op" value="delete" class="btn-sm btn-danger">Delete assignment</button></form>{% endif %}</article>
+
+{% if m.role == 'Student' and sub_form %}
+<article><h2>{% if existing %}Update your submission{% else %}Submit homework{% endif %}</h2>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}{{sub_form.as_div}}<button>Save submission</button></form>
+{% if existing and existing.grade %}<div class="alert alert-success"><span>Grade: {{existing.grade}}{% if existing.feedback %} · {{existing.feedback}}{% endif %}</span></div>{% endif %}
+</article>
+{% endif %}
+
+<article><h2>{% if staff %}Submissions ({{submissions|length}}){% else %}Your submission status{% endif %}</h2>
+{% for sub in submissions %}
+<div class="line">
+<div><b>{{sub.student}}</b> <small>{{sub.submitted_at|date:"d M H:i"}}</small><p>{{sub.note|default:"No text note."}}</p>{% if sub.attachment %}<a href="/file/submission/{{sub.pk}}/">Download file ↓</a>{% endif %}{% if sub.grade %}<span class="badge badge-ok">{{sub.grade}}</span> {% endif %}{% if sub.feedback %}<small>{{sub.feedback}}</small>{% endif %}</div>
+{% if staff %}
+<form method="post" class="inline-actions">{% csrf_token %}<input type="hidden" name="sid" value="{{sub.pk}}"><input name="grade" value="{{sub.grade}}" placeholder="Grade / Marks"><input name="feedback" value="{{sub.feedback}}" placeholder="Short feedback"><button name="op" value="grade" class="btn-sm">Save grade</button></form>
+{% endif %}
+</div>
+{% empty %}<p>No submissions yet.</p>{% endfor %}
+</article>
+</section></main>{% endblock %}

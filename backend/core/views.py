@@ -1,8 +1,6 @@
 import csv
 import logging
 import os
-import secrets
-import uuid
 from datetime import timedelta
 
 from django import forms
@@ -13,24 +11,44 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.views import LoginView
 from django.db import IntegrityError, transaction
-from django.db.models import Sum
+from django.db.models import Count, Q, Sum
+from django.db.models.functions import TruncMonth
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone as tz
 
 from . import gateway, operations
+from .common import client_ip, get_scope, limited, safe_csv_cell, total_paid
+from .forms import (
+    Account,
+    AnnouncementForm,
+    AssignmentForm,
+    BatchForm,
+    CsvImportForm,
+    HolidayForm,
+    LessonForm,
+    Pay,
+    QuestionForm,
+    ScheduleSlotForm,
+    StudentForm,
+    Studio,
+)
 from .models import (
+    AIDraft,
+    Announcement,
     Answer,
+    Assignment,
     Attendance,
     Batch,
     Checkout,
     Event,
-    Hit,
+    Holiday,
     Institute,
     Lesson,
     Member,
     Payment,
     Question,
+    ScheduleSlot,
     Student,
 )
 
@@ -46,30 +64,9 @@ class Headers:
         res["Cache-Control"] = "no-store"
         if not r.path.startswith("/admin/"):
             res["Content-Security-Policy"] = (
-                "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+                "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
             )
         return res
-
-
-def client_ip(r):
-    trusted = settings.TRUSTED_PROXY_COUNT
-    if trusted > 0:
-        forwarded = r.META.get("HTTP_X_FORWARDED_FOR", "")
-        parts = [p.strip() for p in forwarded.split(",") if p.strip()]
-        if len(parts) >= trusted:
-            return parts[-trusted]
-    return r.META.get("REMOTE_ADDR", "")
-
-
-def limited(key, n):
-    now = tz.now()
-    if secrets.randbelow(20) == 0:
-        Hit.objects.filter(time__lt=now - timedelta(days=1)).delete()
-    with transaction.atomic():
-        if Hit.objects.filter(key=key, time__gt=now - timedelta(minutes=5)).count() >= n:
-            return True
-        Hit.objects.create(key=key)
-    return False
 
 
 class SignIn(LoginView):
@@ -103,66 +100,6 @@ def register(r):
             login(r, user)
             return redirect("/")
     return render(r, "auth.html", dict(form=f, join=True))
-
-
-class Pay(forms.ModelForm):
-    token = forms.UUIDField(widget=forms.HiddenInput, initial=uuid.uuid4)
-    method = forms.ChoiceField(choices=[(i, i) for i in ["Cash", "UPI", "Bank"]])
-    amount = forms.IntegerField(
-        min_value=1, max_value=2147483647, label="Amount received (₹)"
-    )
-
-    class Meta:
-        model = Payment
-        fields = ["student", "amount", "method", "token"]
-
-    def validate_unique(self):
-        exclude = set(self._get_validation_exclusions()) | {"token"}
-        try:
-            self.instance.validate_unique(exclude=exclude)
-        except forms.ValidationError as e:
-            self._update_errors(e)
-
-
-class Account(UserCreationForm):
-    role = forms.ChoiceField(choices=[(i, i) for i in ["Teacher", "Parent", "Student"]])
-    child = forms.ModelChoiceField(
-        queryset=Student.objects.none(),
-        required=False,
-        label="Linked student (parent or student login)",
-    )
-
-    def clean(self):
-        d = super().clean()
-        if (d.get("role") == "Teacher") == bool(d.get("child")):
-            raise forms.ValidationError(
-                "Link one student for parent or student accounts only."
-            )
-        return d
-
-
-class Studio(forms.Form):
-    task = forms.ChoiceField(
-        choices=[
-            (i, i)
-            for i in [
-                "Explain a doubt",
-                "Draft 5 MCQs with answers",
-                "Summarize notes",
-                "Create a 7-day study plan",
-            ]
-        ]
-    )
-    language = forms.ChoiceField(choices=[("English", "English"), ("Hindi", "हिन्दी")])
-    topic = forms.CharField(
-        max_length=4000,
-        widget=forms.Textarea,
-        label="Topic or notes • omit personal information",
-    )
-
-
-def total(q):
-    return q.aggregate(x=Sum("amount"))["x"] or 0
 
 
 def home(r):
@@ -223,6 +160,8 @@ def robots(r):
         "Disallow: /receipt/",
         "Disallow: /export/",
         "Disallow: /password/",
+        "Disallow: /file/",
+        "Disallow: /student/",
         f"Sitemap: {base}/sitemap.xml",
     ]
     return HttpResponse("\n".join(lines) + "\n", content_type="text/plain")
@@ -242,53 +181,43 @@ def sitemap(r):
     return HttpResponse(xml, content_type="application/xml")
 
 
+def _announcements_for(org, batches, staff):
+    qs = Announcement.objects.filter(org=org).select_related("batch")
+    if not staff:
+        qs = qs.filter(Q(batch__isnull=True) | Q(batch__in=batches))
+    return qs
+
+
 @login_required
 def desk(r, page="Overview", pk=None):
-    if r.user.is_superuser:
+    show_archived = page == "Students" and r.GET.get("archived") == "1"
+    scope = get_scope(r, include_archived=show_archived)
+    if scope is None:
         return redirect("/admin/")
-    m = get_object_or_404(Member, user=r.user)
-    org = m.org
-    if not org.enabled:
-        return HttpResponse("Institute disabled", status=403)
-    sub = gateway.active(org)
-    org.plan = sub.plan if sub else "Trial"
-    owner = m.role == "Owner"
-    staff = owner or m.role == "Teacher"
-    batches = Batch.objects.filter(org=org).order_by("name")
-    if m.role == "Teacher":
-        batches = batches.filter(teacher=m)
-    if not staff:
-        if not m.child_id or m.child.batch.org_id != org.pk:
-            return HttpResponse(status=403)
-        batches = batches.filter(pk=m.child.batch_id)
-    students = (
-        Student.objects.filter(batch__in=batches)
-        .select_related("batch")
-        .order_by("name")
-    )
-    if not staff:
-        students = students.filter(pk=m.child_id)
-    payments = (
-        Payment.objects.filter(student__in=students)
-        .select_related("student")
-        .order_by("-pk")
-    )
-    attendance = Attendance.objects.filter(student__in=students)
-    today = tz.localdate()
-    nav = (
-        ["Overview"]
-        + (["Students", "Batches"] if staff else [])
-        + ["Attendance"]
-        + (["Fees", "Billing"] if owner or not staff else [])
-        + ["Classroom", "Practice"]
-        + (["Accounts"] if owner else [])
-        + (["AI Studio"] if staff else [])
-    )
+    if isinstance(scope, HttpResponse):
+        return scope
+
+    m = scope["m"]
+    org = scope["org"]
+    owner = scope["owner"]
+    staff = scope["staff"]
+    batches = scope["batches"]
+    students = scope["students"]
+    payments = scope["payments"]
+    attendance = scope["attendance"]
+    today = scope["today"]
+    nav = scope["nav"]
+
     if page == "Receipt" and "Fees" in nav:
+        all_student_payments = Payment.objects.filter(
+            student__batch__in=batches
+        ).select_related("student", "student__batch", "voided_by")
+        if not staff:
+            all_student_payments = all_student_payments.filter(student_id=m.child_id)
         return render(
             r,
             "receipt.html",
-            dict(org=org, p=get_object_or_404(payments, pk=pk)),
+            dict(org=org, p=get_object_or_404(all_student_payments, pk=pk), owner=owner),
         )
     if page == "Export" and owner:
         res = HttpResponse(
@@ -296,21 +225,27 @@ def desk(r, page="Overview", pk=None):
             headers={"Content-Disposition": "attachment; filename=payments.csv"},
         )
         w = csv.writer(res)
-        w.writerow(["Receipt", "Student ID", "INR", "Method", "Date IST"])
-        for p in payments:
+        w.writerow(["Invoice", "Receipt", "Student ID", "Student", "INR", "Method", "Status", "Date IST"])
+        all_p = Payment.objects.filter(student__batch__org=org).select_related("student").order_by("-pk")
+        for p in all_p:
             w.writerow(
                 [
+                    safe_csv_cell(p.invoice_no or f"#{p.pk}"),
                     p.pk,
                     p.student_id,
+                    safe_csv_cell(p.student.name),
                     p.amount,
                     p.method,
+                    "VOIDED" if p.voided else "PAID",
                     tz.localtime(p.created).isoformat(),
                 ]
             )
         return res
     if page not in nav:
         raise Http404
+
     data = r.POST if r.method == "POST" else None
+    files = r.FILES if r.method == "POST" else None
     ctx = dict(
         nav=nav,
         ai_on=bool(os.getenv("OPENAI_API_KEY")),
@@ -321,10 +256,38 @@ def desk(r, page="Overview", pk=None):
         staff=staff,
         batches=batches,
         today=today,
+        show_archived=show_archived,
     )
     if page == "Billing":
         operations.panel(ctx, students)
+
     form = None
+    if page == "Classroom" and staff and r.method == "POST":
+        op = r.POST.get("op", "lesson")
+        if op == "announcement":
+            af = AnnouncementForm(data)
+            af.fields["batch"].queryset = batches
+            if af.is_valid():
+                ann = af.save(commit=False)
+                ann.org = org
+                ann.by = r.user
+                ann.save()
+                messages.success(r, "Notice posted")
+                return redirect("/app/Classroom/")
+            ctx["ann_form"] = af
+            data = None
+        elif op == "assignment":
+            asf = AssignmentForm(data, files)
+            asf.fields["batch"].queryset = batches
+            if asf.is_valid():
+                asg = asf.save(commit=False)
+                asg.by = r.user
+                asg.save()
+                messages.success(r, "Homework published")
+                return redirect("/app/Classroom/")
+            ctx["asg_form"] = asf
+            data = None
+
     if page in [
         "Students",
         "Batches",
@@ -333,16 +296,18 @@ def desk(r, page="Overview", pk=None):
         "Fees",
         "Accounts",
     ] and (owner or staff and page in ["Classroom", "Practice"]):
-        model = {
-            "Students": Student,
-            "Batches": Batch,
-            "Classroom": Lesson,
-            "Practice": Question,
-        }.get(page)
-        if model:
-            form = forms.modelform_factory(model, exclude=["org"])(data)
+        form_cls = {
+            "Students": StudentForm,
+            "Batches": BatchForm,
+            "Classroom": LessonForm,
+            "Practice": QuestionForm,
+            "Fees": Pay,
+            "Accounts": Account,
+        }[page]
+        if form_cls in (StudentForm, LessonForm):
+            form = form_cls(data, files)
         else:
-            form = (Pay if page == "Fees" else Account)(data)
+            form = form_cls(data)
         for key, query in [
             ("child", students),
             ("student", students),
@@ -351,10 +316,6 @@ def desk(r, page="Overview", pk=None):
         ]:
             if key in form.fields:
                 form.fields[key].queryset = query
-        if "phone" in form.fields:
-            form.fields["phone"] = forms.RegexField(
-                regex=r"^[6-9][0-9]{9}$", label="Mobile (10 digits)"
-            )
         if data is not None and form.is_valid():
             try:
                 with transaction.atomic():
@@ -386,7 +347,7 @@ def desk(r, page="Overview", pk=None):
                                 "amount",
                                 "An online checkout is open. Resolve it before taking a manual payment.",
                             )
-                        elif obj.amount > student.fee - total(
+                        elif obj.amount > student.net_fee() - total_paid(
                             Payment.objects.filter(student=student)
                         ):
                             form.add_error("amount", "Exceeds outstanding balance.")
@@ -394,7 +355,9 @@ def desk(r, page="Overview", pk=None):
                             obj.by = r.user
                             obj.save()
                             Event.objects.create(
-                                org=org, actor=r.user, label=f"Manual receipt #{obj.pk}"
+                                org=org,
+                                actor=r.user,
+                                label=f"Manual receipt #{obj.pk}",
                             )
                             return redirect("receipt", pk=obj.pk)
                     else:
@@ -404,9 +367,12 @@ def desk(r, page="Overview", pk=None):
                             locked = Institute.objects.select_for_update().get(
                                 pk=org.pk
                             )
-                            if Student.objects.filter(
-                                batch__org=org
-                            ).count() >= gateway.capacity(locked):
+                            if (
+                                Student.objects.filter(
+                                    batch__org=org, archived=False
+                                ).count()
+                                >= gateway.capacity(locked)
+                            ):
                                 form.add_error(
                                     None, "Student limit reached. See Billing."
                                 )
@@ -427,7 +393,12 @@ def desk(r, page="Overview", pk=None):
                         messages.info(r, "This payment was already recorded.")
                         return redirect("receipt", pk=existing.pk)
                 form.add_error(None, "Duplicate entry. Check existing records.")
+
     if page == "Attendance":
+        holidays = Holiday.objects.filter(org=org)[:20]
+        ctx["holidays"] = holidays
+        if owner:
+            ctx["holiday_form"] = HolidayForm()
         if staff:
             selected = r.GET.get("batch")
             batch = (
@@ -441,11 +412,12 @@ def desk(r, page="Overview", pk=None):
                 raise Http404
             if day > today:
                 raise Http404
+            ctx["day_holiday"] = Holiday.objects.filter(org=org, day=day).first()
             roster = list(students.filter(batch=batch, admitted__lte=day))
-            if data is not None and roster:
+            if r.method == "POST" and roster:
                 with transaction.atomic():
                     for s in roster:
-                        value = data.get(str(s.pk))
+                        value = r.POST.get(str(s.pk))
                         if value not in ("yes", "no"):
                             raise Http404
                         Attendance.objects.update_or_create(
@@ -462,14 +434,19 @@ def desk(r, page="Overview", pk=None):
         ctx["log"] = attendance.select_related("student").order_by(
             "-day", "student__name"
         )[:60]
+
     if page == "Practice":
-        questions = Question.objects.filter(batch__in=batches).order_by("-pk")
-        if m.role == "Student" and data is not None:
-            choice = data.get("choice")
-            if choice not in list("ABCD") or not data.get("qid", "").isdigit():
+        questions = list(
+            Question.objects.filter(batch__in=batches)
+            .select_related("batch")
+            .order_by("-pk")
+        )
+        if m.role == "Student" and r.method == "POST":
+            choice = r.POST.get("choice")
+            if choice not in list("ABCD") or not r.POST.get("qid", "").isdigit():
                 raise Http404
             Answer.objects.get_or_create(
-                question=get_object_or_404(questions, pk=data["qid"]),
+                question=get_object_or_404(Question, pk=r.POST["qid"], batch__in=batches),
                 student=m.child,
                 defaults={"choice": choice},
             )
@@ -496,22 +473,28 @@ def desk(r, page="Overview", pk=None):
             ],
             key=lambda x: x[3],
         )
+
     if page == "AI Studio":
-        form = Studio(data)
-        if data is not None and form.is_valid():
+        student_only = m.role == "Student"
+        form = Studio(
+            r.POST if r.method == "POST" else None,
+            student_only=student_only,
+            batches=batches,
+        )
+        if r.method == "POST" and form.is_valid():
+            d = form.cleaned_data
+            output = None
             if not ctx["ai_on"]:
-                d = form.cleaned_data
-                ctx["output"] = operations.local_study(
+                output = operations.local_study(
                     d["topic"], d["task"], d["language"]
                 )
-            elif limited("ai" + str(org.pk), 10):
+            elif limited(f"ai:{org.pk}:{r.user.pk}", 10):
                 form.add_error(None, "Try again in five minutes.")
             else:
                 from openai import OpenAI, OpenAIError
 
-                d = form.cleaned_data
                 try:
-                    ctx["output"] = (
+                    output = (
                         OpenAI(timeout=25, max_retries=0)
                         .chat.completions.create(
                             model=os.getenv("AI_MODEL", "gpt-4o-mini"),
@@ -535,6 +518,29 @@ def desk(r, page="Overview", pk=None):
                     form.add_error(
                         None, "AI unavailable. Check provider settings or quota."
                     )
+            if output:
+                ctx["output"] = output
+                if staff:
+                    draft = AIDraft.objects.create(
+                        org=org,
+                        batch=d.get("batch"),
+                        by=r.user,
+                        task=d["task"],
+                        language=d["language"],
+                        source_text=d["topic"][:4000],
+                        output=output[:10000],
+                    )
+                    ctx["current_draft"] = draft
+        if staff:
+            drafts_qs = AIDraft.objects.filter(org=org).select_related("batch", "by")
+            if not owner:
+                drafts_qs = drafts_qs.filter(Q(batch__isnull=True) | Q(batch__in=batches))
+            ctx["ai_drafts"] = list(drafts_qs[:15])
+            for dr in ctx["ai_drafts"]:
+                dr.has_mcqs = dr.task.startswith("Draft") and bool(
+                    operations.parse_mcqs(dr.output)
+                )
+
     if page == "Overview":
         days = []
         for i in reversed(range(7)):
@@ -555,23 +561,77 @@ def desk(r, page="Overview", pk=None):
             present=attendance.filter(day=today, present=True).count(),
             count=students.count(),
             recent=students.order_by("-pk")[:5],
+            notices=_announcements_for(org, batches, staff)[:4],
         )
+
     if page in ("Overview", "Fees") and "Fees" in nav:
-        paid = total(payments)
-        fees = students.aggregate(t=Sum("fee"))["t"] or 0
+        paid = total_paid(payments)
+        net_fees = sum(s.net_fee() for s in students)
         ctx.update(
             paid=paid,
-            due=fees - paid,
-            percent=round(100 * paid / fees) if fees else 0,
+            due=max(0, net_fees - paid),
+            percent=round(100 * paid / net_fees) if net_fees else 0,
             payments=payments[:100],
         )
+        if page == "Fees" and owner:
+            monthly = (
+                payments.filter(voided=False)
+                .annotate(month=TruncMonth("created"))
+                .values("month")
+                .annotate(total=Sum("amount"))
+                .order_by("-month")[:6]
+            )
+            ctx["monthly"] = monthly
+
     if page in ("Students", "Fees"):
+        qs = students
         if r.GET.get("q"):
-            students = students.filter(name__icontains=r.GET["q"])
-        ctx["students"] = students.annotate(collected=Sum("payment__amount", default=0))
-    ctx.update(
-        form=form,
-        accounts=Member.objects.filter(org=org).select_related("user"),
-        lessons=Lesson.objects.filter(batch__in=batches).order_by("-pk"),
-    )
+            qs = qs.filter(name__icontains=r.GET["q"])
+        rows = list(
+            qs.annotate(
+                collected=Sum(
+                    "payment__amount", filter=Q(payment__voided=False), default=0
+                )
+            )
+        )
+        for s in rows:
+            s.net = s.net_fee()
+            s.due = max(0, s.net - s.collected)
+        if page == "Fees" and r.GET.get("due") == "1":
+            rows = sorted([s for s in rows if s.due > 0], key=lambda x: -x.due)
+        ctx["students"] = rows
+        ctx["due_only"] = r.GET.get("due") == "1"
+        if page == "Students" and owner:
+            ctx["csv_form"] = CsvImportForm()
+
+    if page == "Batches":
+        ctx["batches"] = batches.annotate(
+            active_count=Count("student", filter=Q(student__archived=False))
+        ).select_related("teacher", "teacher__user")
+        ctx["slots"] = ScheduleSlot.objects.filter(
+            org=org, batch__in=batches
+        ).select_related("batch")
+        if owner:
+            sf = ScheduleSlotForm()
+            sf.fields["batch"].queryset = batches
+            ctx["slot_form"] = sf
+
+    if page == "Accounts":
+        ctx["accounts"] = Member.objects.filter(org=org).select_related("user", "child")
+
+    if page == "Classroom":
+        ctx["lessons"] = Lesson.objects.filter(batch__in=batches).select_related("batch").order_by("-pk")
+        ctx["announcements"] = _announcements_for(org, batches, staff)[:15]
+        ctx["assignments"] = Assignment.objects.filter(batch__in=batches).select_related("batch")[:25]
+        if staff:
+            if "ann_form" not in ctx:
+                af = AnnouncementForm()
+                af.fields["batch"].queryset = batches
+                ctx["ann_form"] = af
+            if "asg_form" not in ctx:
+                asf = AssignmentForm()
+                asf.fields["batch"].queryset = batches
+                ctx["asg_form"] = asf
+
+    ctx["form"] = form
     return render(r, "desk.html", ctx)

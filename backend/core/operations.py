@@ -46,7 +46,7 @@ def has_consent(s, ch):
     return last and last.allowed and last.phone == s.phone
 
 
-def notify(m, s, ch, token):
+def notify(m, s, ch, token, kind="fee", custom_body=""):
     cfg = messaging(ch)
     if not all(cfg):
         raise g.Problem("Configure messaging credentials and approved template first.")
@@ -54,18 +54,22 @@ def notify(m, s, ch, token):
         s = Student.objects.select_for_update().get(pk=s.pk, batch__org=m.org)
         if not has_consent(s, ch):
             raise g.Problem("Record explicit permission for this channel first.")
-        if g.balance(s) <= 0:
+        if kind == "fee" and g.balance(s) <= 0:
             raise g.Problem("No pending fees.")
         if (
             Delivery.objects.filter(
-                student=s, channel=ch, created__gte=now() - timedelta(hours=24)
+                student=s,
+                channel=ch,
+                kind=kind,
+                created__gte=now() - timedelta(hours=24),
             )
             .exclude(state="failed")
             .exists()
         ):
-            raise g.Problem("Reminder already requested within 24 hours.")
+            raise g.Problem(f"{kind.title()} alert already requested within 24 hours.")
         delivery, created = Delivery.objects.get_or_create(
-            token=token, defaults=dict(actor=m.user, student=s, channel=ch)
+            token=token,
+            defaults=dict(actor=m.user, student=s, channel=ch, kind=kind),
         )
         if not created:
             raise g.Problem("Duplicate request.")
@@ -77,7 +81,7 @@ def notify(m, s, ch, token):
         if ch == "WhatsApp":
             payload.update(To="whatsapp:+91" + s.phone, ContentSid=template)
         else:
-            payload["Body"] = template
+            payload["Body"] = custom_body or template
         try:
             res = requests.post(
                 f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json",
@@ -103,9 +107,59 @@ def notify(m, s, ch, token):
     Event.objects.create(
         org=m.org,
         actor=m.user,
-        label=f"{ch} reminder #{delivery.pk} • {delivery.state}",
+        label=f"{ch} {kind} alert #{delivery.pk} • {delivery.state}",
     )
     return delivery.state
+
+
+def bulk_fee_notify(m, students_qs, ch):
+    sent = skipped = 0
+    for s in students_qs:
+        if g.balance(s) <= 0 or not has_consent(s, ch):
+            skipped += 1
+            continue
+        try:
+            notify(m, s, ch, uuid.uuid4(), kind="fee")
+            sent += 1
+        except g.Problem:
+            skipped += 1
+    return sent, skipped
+
+
+def parse_mcqs(text):
+    """Parse structured MCQs produced by local_study or OpenAI into Question dicts."""
+    blocks = re.split(r"\n\s*\n+", text.strip())
+    ans_match = re.search(
+        r"(?:Answers|उत्तर)\s*[•:\-]\s*(.+)$", text.strip(), flags=re.IGNORECASE
+    )
+    answer_list = (
+        [x.strip() for x in ans_match.group(1).split(",") if x.strip()]
+        if ans_match
+        else []
+    )
+    parsed = []
+    for block in blocks:
+        m = re.match(
+            r"^\s*\d+[.)]\s*(.+?)\n\s*A[.)]\s*(.+?)\s+B[.)]\s*(.+?)\s+C[.)]\s*(.+?)\s+D[.)]\s*(.+?)\s*$",
+            block.strip(),
+            flags=re.DOTALL,
+        )
+        if not m:
+            continue
+        prompt, a, b, c, d = (x.strip()[:1000] for x in m.groups())
+        idx = len(parsed)
+        key = "A"
+        if idx < len(answer_list):
+            ans = answer_list[idx]
+            if ans.upper() in ("A", "B", "C", "D"):
+                key = ans.upper()
+            else:
+                for letter, opt in zip("ABCD", [a, b, c, d]):
+                    if opt.lower() == ans.lower():
+                        key = letter
+                        break
+        parsed.append(dict(prompt=prompt, a=a[:200], b=b[:200], c=c[:200], d=d[:200], key=key))
+    return parsed
 
 
 def scope(r):
@@ -122,6 +176,7 @@ def scope(r):
 @require_POST
 def action(r):
     m, students = scope(r)
+    students = students.filter(archived=False)
     op = r.POST.get("op", "")
     owner = m.role == "Owner"
     if not owner and op not in ("pay", "refresh"):
@@ -131,6 +186,26 @@ def action(r):
             if r.POST.get("agree") != "yes":
                 raise g.Problem("Confirm the billing terms.")
             g.start(m, plan=r.POST.get("plan", ""))
+        elif op in ("bulk_send", "absent_alert"):
+            if r.POST.get("agree") != "yes":
+                raise g.Problem("Confirm consent before sending alerts.")
+            ch = r.POST.get("channel")
+            if ch not in ["SMS", "WhatsApp"]:
+                raise Http404
+            if op == "bulk_send":
+                sent, skipped = bulk_fee_notify(m, students, ch)
+                messages.info(
+                    r, f"Bulk reminder finished • {sent} sent, {skipped} skipped."
+                )
+            else:
+                s = get_object_or_404(students, pk=number(r, "student"))
+                day_str = r.POST.get("day", "")
+                msg_text = f"Attendance alert: {s.name} was marked absent on {day_str}."
+                state = notify(
+                    m, s, ch, uuid.uuid4(), kind="absent", custom_body=msg_text
+                )
+                messages.info(r, "Absent alert status • " + state)
+                return redirect(f"/app/Attendance/?day={day_str}")
         elif op in ("pay", "allow", "revoke", "send"):
             s = get_object_or_404(students, pk=number(r, "student"))
             if op == "pay":
@@ -193,11 +268,15 @@ def panel(ctx, students):
     orders = Checkout.objects.filter(org=org).select_related("student").order_by("-pk")
     if not owner:
         orders = orders.filter(student__in=students)
-    from django.db.models import Sum
+    from django.db.models import Q, Sum
 
-    rows = list(students.annotate(paid=Sum("payment__amount", default=0)))
+    rows = list(
+        students.annotate(
+            paid=Sum("payment__amount", filter=Q(payment__voided=False), default=0)
+        )
+    )
     for s in rows:
-        s.due = s.fee - s.paid
+        s.due = s.net_fee() - s.paid
     rows.sort(key=lambda row: -row.due)
     ctx.update(
         students=rows,

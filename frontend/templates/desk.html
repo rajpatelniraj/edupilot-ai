@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% block body %}
-<aside><div class="logo"><img src="/static/icon.svg">EduPilot <i>AI</i></div><small>WORKSPACE</small>
+<aside><div class="logo"><img src="/static/icon.svg" alt="EduPilot AI">EduPilot <i>AI</i></div><small>WORKSPACE</small>
 <nav>{% for item in nav %}<a class="{% if page == item %}active{% endif %}" href="/app/{{item|urlencode}}/"><span data-icon="{{item}}"></span>{{item}}</a>{% endfor %}</nav>
 <div class="profile"><strong>{{user}}</strong><p>{{m.role}} · {{org.plan}}</p><a href="/password/">Password</a><form method="post" action="/logout/">{% csrf_token %}<button class="plain">Sign out</button></form></div></aside>
 <main class="desk"><header><button id="menu" aria-label="Menu">☰</button><b>{{org}}</b><span>{{today|date:"D, j M Y"}}</span><button id="theme" aria-label="Toggle dark mode">◐</button></header>
@@ -7,31 +7,124 @@
 {% for msg in messages %}<div class="alert alert-{{msg.tags|default:'info'}}" role="{% if 'error' in msg.tags %}alert{% else %}status{% endif %}"><span>{{msg}}</span><button type="button" class="alert-close" aria-label="Dismiss notification">×</button></div>{% endfor %}
 <div class="row"><div><small>{{m.role|upper}} PORTAL</small><h1>{{page}}</h1></div>
 {% if page == 'Overview' and owner %}{% if batches %}<a class="btn" href="/app/Students/#add">＋ Add student</a>{% else %}<a class="btn" href="/app/Batches/#add">＋ Create batch</a>{% endif %}{% endif %}</div>
+
 {% if page == 'Overview' %}
 {% if owner and not count %}<article><h2>Set up your first class</h2><p>Create a teacher login, assign a batch, then enrol students. You can also run a batch yourself.</p><a href="/app/Accounts/#add">Add teacher →</a></article>{% endif %}
 <div class="stats">{% if staff %}<article>Students<strong>{{count}}</strong><small>{{batches.count}} batch{{batches.count|pluralize:"es"}}</small></article>{% endif %}
 <article>Present today<strong>{{present}} / {{marked}}</strong><small>Of those marked</small></article>
-{% if 'Fees' in nav %}<article>Fees collected<strong>₹{{paid}}</strong><small>All time</small></article><article>Outstanding<strong>₹{{due}}</strong><small>Course balance</small></article>{% endif %}</div>
+{% if 'Fees' in nav %}<article>Fees collected<strong>₹{{paid}}</strong><small>Active receipts</small></article><article>Outstanding<strong>₹{{due}}</strong><small>Course balance</small></article>{% endif %}</div>
 <div class="split"><article><h2>Attendance trend</h2><p>Last 7 days · % present among marked students</p><div class="chart">{% for date,n in days %}<div><small>{{n|default_if_none:"–"}}</small><div class="track"><div style="height:{{n|default_if_none:0}}%"></div></div>{{date|date:"D"}}</div>{% endfor %}</div></article>
-{% if staff %}<article class="hero"><small>✦ &nbsp; AI STUDIO</small><h2>Plan your next lesson</h2><p>Turn a topic into practice questions, revision notes or a weekly study plan.</p><a class="btn" href="/app/AI%20Studio/">Open studio ↗</a></article>{% endif %}</div>
+{% if staff %}<article class="hero"><small>✦ &nbsp; AI STUDIO</small><h2>Plan your next lesson</h2><p>Turn a topic into practice questions, revision notes or a weekly study plan.</p><a class="btn" href="/app/AI%20Studio/">Open studio ↗</a></article>{% elif m.role == 'Student' %}<article class="hero"><small>✦ &nbsp; DOUBT SOLVER</small><h2>Stuck on a topic?</h2><p>Ask your doubt in English or हिन्दी inside AI Studio.</p><a class="btn" href="/app/AI%20Studio/">Ask a doubt ↗</a></article>{% endif %}</div>
+{% if notices %}<article><div class="row"><h2>Notice board</h2><a href="/app/Classroom/">View all →</a></div>{% for n in notices %}<div class="line"><div><b>{% if n.pinned %}📌 {% endif %}{{n.title}}</b><p>{{n.body|truncatechars:140}}</p></div><small>{{n.batch|default:"All batches"}} · {{n.created|date:"j M"}}</small></div>{% endfor %}</article>{% endif %}
 <article><div class="row"><h2>{% if staff %}Recent admissions{% else %}Student profile{% endif %}</h2>{% if staff %}<a href="/app/Students/">View all →</a>{% endif %}</div>
-{% for s in recent %}<div class="line"><b>{{s}}</b><span>{{s.batch}} · {{s.batch.schedule}}</span></div>{% empty %}No students yet.{% endfor %}</article>
+{% for s in recent %}<div class="line"><a href="/student/{{s.pk}}/"><b>{{s}}</b></a><span>{{s.batch}} · {{s.batch.schedule}}</span></div>{% empty %}No students yet.{% endfor %}</article>
 {% endif %}
-{% if page == "Billing" %}{% include "billing.html" %}{% endif %}{% if form %}<details id="add" {% if form.errors or page == 'AI Studio' %}open{% endif %}><summary>{% if page == 'Fees' %}＋ Record payment{% elif page == 'Classroom' %}＋ Publish notes{% elif page == 'Practice' %}＋ Add a question{% elif page == 'AI Studio' %}✦ Study material{% else %}＋ New entry{% endif %}</summary>
+
+{% if page == "Billing" %}{% include "billing.html" %}{% endif %}
+
+{% if form %}
+<details id="add" {% if form.errors or page == 'AI Studio' %}open{% endif %}><summary>{% if page == 'Fees' %}＋ Record payment{% elif page == 'Classroom' %}＋ Publish notes{% elif page == 'Practice' %}＋ Add a question{% elif page == 'AI Studio' %}✦ {% if m.role == 'Student' %}Ask a doubt{% else %}Study material{% endif %}{% else %}＋ New entry{% endif %}</summary>
 {% if page == 'AI Studio' %}<p>{% if ai_on %}Submitted text goes to OpenAI.{% else %}AI is off. Run local note extraction, fill-in-the-blank MCQs and a seven-day plan using your text. For MCQs paste several sentences.{% endif %} Never paste student details. Review generated work before sharing.</p>{% elif page == 'Accounts' %}<p>Share credentials privately and ask users to change their passwords. Teachers see their assigned batches.</p>{% elif page == 'Students' and not batches %}<a href="/app/Batches/#add">Create a batch first →</a>{% endif %}
-<form method="post">{% csrf_token %}{{form.as_div}}<button>{% if page == 'AI Studio' %}Generate{% else %}Save{% endif %}</button></form></details>{% endif %}
-{% if output %}<article class="notes">{{output}}</article>{% endif %}
-{% if page == 'Fees' %}<article><div class="row"><h2>Collected ₹{{paid}} · Due ₹{{due}}</h2>{% if owner %}<a href="/export/">Export CSV ↓</a>{% endif %}</div><progress value="{{percent}}" max="100"></progress>
-<h3>Latest receipts · <a href="/app/Billing/">Online payments →</a></h3>{% for p in payments %}<a class="line" href="/receipt/{{p.pk}}/"><span>#{{p.pk}} · {{p.student}} · {{p.created|date:"d M"}}</span><b>₹{{p.amount}} ↗</b></a>{% empty %}No payments recorded.{% endfor %}</article>{% endif %}
-{% if page == 'Students' or page == 'Fees' %}<article><form class="row"><input name="q" value="{{request.GET.q}}" placeholder="Find by name"><button>Search</button></form>
-{% for s in students %}<div class="line"><div><b>{{s}}</b><p>{{s.batch}} · {{s.phone}}</p></div>{% if 'Fees' in nav %}<span>₹{{s.collected}} of ₹{{s.fee}} paid</span>{% endif %}</div>{% empty %}No students found.{% endfor %}</article>{% endif %}
-{% if page == 'Batches' %}{% for b in batches %}<article><h2>{{b}}</h2>{{b.schedule}} · {{b.teacher|default:"Unassigned"}} · {{b.student_set.count}} students</article>{% empty %}<article>Add your first batch to start admissions.</article>{% endfor %}{% endif %}
-{% if page == 'Accounts' %}<article>{% for a in accounts %}<div class="line"><b>{{a}}</b>{{a.role}} {{a.child|default:""}}</div>{% endfor %}</article>{% endif %}
+<form method="post" {% if page == 'Students' or page == 'Classroom' %}enctype="multipart/form-data"{% endif %}>{% csrf_token %}{{form.as_div}}<button>{% if page == 'AI Studio' %}Generate{% else %}Save{% endif %}</button></form></details>
+{% endif %}
+
+{% if output %}
+<article>
+<div class="row"><h2>Generated result</h2>{% if current_draft %}<small>Saved as Draft #{{current_draft.pk}}</small>{% endif %}</div>
+<div class="notes">{{output}}</div>
+</article>
+{% endif %}
+
+{% if page == 'AI Studio' and staff and ai_drafts %}
+<article><h2>Saved AI history</h2>
+{% for dr in ai_drafts %}
+<div class="draft-card">
+<div class="row"><div><b>#{{dr.pk}} · {{dr.task}}</b> <span class="badge">{{dr.language}}</span> {% if dr.batch %}<span class="badge">{{dr.batch}}</span>{% endif %}</div><small>{{dr.by}} · {{dr.created|date:"d M H:i"}}</small></div>
+<details><summary>View draft</summary><div class="notes">{{dr.output}}</div>
+{% if dr.has_mcqs %}
+<form method="post" action="/ai-draft/{{dr.pk}}/action/" class="inline-actions">{% csrf_token %}
+<select name="batch" required><option value="">Pick batch…</option>{% for b in batches %}<option value="{{b.pk}}">{{b}}</option>{% endfor %}</select>
+<input name="topic" placeholder="Topic name (e.g. Electricity)" required>
+<button name="op" value="import_mcqs">＋ Add MCQs to Practice</button>
+</form>
+{% endif %}
+<form method="post" action="/ai-draft/{{dr.pk}}/action/" class="inline-actions">{% csrf_token %}<button name="op" value="delete" class="btn-danger btn-sm">Delete draft</button></form>
+</details>
+</div>
+{% endfor %}
+</article>
+{% endif %}
+
+{% if page == 'Students' and owner %}
+<details><summary>⇪ Bulk import students (CSV)</summary>
+<p>Upload a UTF-8 CSV with columns: <code>batch,name,phone,fee,discount,parent_name,school_class</code>. <a href="/students/template/">Download sample CSV ↓</a></p>
+<form method="post" action="/students/import/" enctype="multipart/form-data">{% csrf_token %}{{csv_form.as_div}}<button>Import CSV</button></form>
+</details>
+{% endif %}
+
+{% if page == 'Fees' %}
+<article><div class="row"><h2>Collected ₹{{paid}} · Due ₹{{due}}</h2><div class="actions">{% if due_only %}<a class="btn-sm btn-outline-app" href="/app/Fees/">Show all</a>{% else %}<a class="btn-sm btn-outline-app" href="/app/Fees/?due=1">Defaulters only</a>{% endif %}{% if owner %}<a class="btn-sm btn-outline-app" href="/export/">Export CSV ↓</a>{% endif %}</div></div><progress value="{{percent}}" max="100"></progress>
+{% if owner and monthly %}<h3>Monthly collection (last 6 months)</h3><div class="mini-grid">{% for row in monthly %}<div class="mini-stat"><small>{{row.month|date:"M Y"}}</small><strong>₹{{row.total}}</strong></div>{% endfor %}</div>{% endif %}
+<h3>Latest receipts · <a href="/app/Billing/">Online payments →</a></h3>{% for p in payments %}<a class="line" href="/receipt/{{p.pk}}/"><span>{{p.invoice_no|default:p.pk}} · {{p.student}} · {{p.method}} · {{p.created|date:"d M"}} {% if p.voided %}<span class="badge badge-bad">VOIDED</span>{% endif %}</span><b>₹{{p.amount}} ↗</b></a>{% empty %}No payments recorded.{% endfor %}</article>
+{% endif %}
+
+{% if page == 'Students' or page == 'Fees' %}
+<article>
+<div class="row"><form class="row search-row"><input name="q" value="{{request.GET.q}}" placeholder="Find by name">{% if due_only %}<input type="hidden" name="due" value="1">{% endif %}{% if show_archived %}<input type="hidden" name="archived" value="1">{% endif %}<button>Search</button></form>
+{% if page == 'Students' and owner %}{% if show_archived %}<a href="/app/Students/">Active students</a>{% else %}<a href="/app/Students/?archived=1">Archived students</a>{% endif %}{% endif %}</div>
+{% for s in students %}
+<div class="line">
+<div>
+<a href="/student/{{s.pk}}/"><b>{{s}}</b></a> {% if s.archived %}<span class="badge badge-warn">Archived</span>{% endif %}
+<p>{{s.batch}} · {{s.phone}}{% if s.parent_name %} · Parent: {{s.parent_name}}{% endif %}</p>
+</div>
+<div class="actions">
+{% if 'Fees' in nav %}<span>₹{{s.collected}} of ₹{{s.net}}{% if s.discount %} <small>(₹{{s.discount}} off)</small>{% endif %}</span>{% endif %}
+<a class="btn-sm btn-outline-app" href="/student/{{s.pk}}/">Profile</a>
+{% if owner and page == 'Students' %}<a class="btn-sm btn-outline-app" href="/student/{{s.pk}}/edit/">Edit</a>{% endif %}
+</div>
+</div>
+{% empty %}No students found.{% endfor %}
+</article>
+{% endif %}
+
+{% if page == 'Batches' %}
+{% for b in batches %}
+<article><div class="row"><div><h2>{{b}}</h2><p>{{b.schedule}} · {{b.teacher|default:"Unassigned"}} · {{b.active_count}} active student{{b.active_count|pluralize}}</p></div>{% if owner %}<a class="btn-sm btn-outline-app" href="/batch/{{b.pk}}/edit/">Edit</a>{% endif %}</div></article>
+{% empty %}<article>Add your first batch to start admissions.</article>{% endfor %}
+<article><h2>Weekly timetable</h2>
+{% for sl in slots %}<div class="line"><div><b>{{sl.get_day_display}} · {{sl.start_time|time:"H:i"}}–{{sl.end_time|time:"H:i"}}</b><p>{{sl.batch}}{% if sl.room %} · Room {{sl.room}}{% endif %}</p></div>{% if owner %}<form method="post" action="/schedule/save/">{% csrf_token %}<input type="hidden" name="sid" value="{{sl.pk}}"><button name="op" value="delete" class="btn-sm btn-danger">Remove</button></form>{% endif %}</div>{% empty %}<p>No structured timetable slots yet.</p>{% endfor %}
+{% if owner and slot_form %}<details><summary>＋ Add timetable slot</summary><form method="post" action="/schedule/save/">{% csrf_token %}{{slot_form.as_div}}<button>Save slot</button></form></details>{% endif %}
+</article>
+{% endif %}
+
+{% if page == 'Accounts' %}
+<article>{% for a in accounts %}<div class="line"><div><b>{{a}}</b> {% if not a.user.is_active %}<span class="badge badge-bad">Disabled</span>{% endif %}<p>{{a.role}} {% if a.child %}· {{a.child}}{% endif %}</p></div><div class="actions"><a class="btn-sm btn-outline-app" href="/account/{{a.pk}}/">Reset password</a>{% if a.user_id != user.pk %}<form method="post" action="/account/{{a.pk}}/">{% csrf_token %}<button name="op" value="toggle" class="btn-sm {% if a.user.is_active %}btn-danger{% else %}btn-outline-app{% endif %}">{% if a.user.is_active %}Disable{% else %}Enable{% endif %}</button></form>{% endif %}</div></div>{% endfor %}</article>
+{% endif %}
+
 {% if page == 'Attendance' %}
+{% if day_holiday %}<div class="alert alert-warning" role="status"><span>Holiday: {{day_holiday.title}} ({{day_holiday.day}})</span></div>{% endif %}
 {% if staff %}<article><form class="row"><select name="batch">{% for b in batches %}<option value="{{b.pk}}" {% if b == batch %}selected{% endif %}>{{b}}</option>{% endfor %}</select><input type="date" name="day" value="{{day|date:'Y-m-d'}}" max="{{today|date:'Y-m-d'}}" required><button>Load</button></form>
-<form method="post">{% csrf_token %}{% for s in roster %}<div class="line"><b>{{s}}</b><div><label><input type="radio" required name="{{s.pk}}" value="yes" {% if s.mark == True %}checked{% endif %}> Present</label> <label><input type="radio" name="{{s.pk}}" value="no" {% if s.mark == False %}checked{% endif %}> Absent</label></div></div>{% empty %}No students enrolled on this date.{% endfor %}{% if roster %}<button>Save attendance</button>{% endif %}</form></article>{% endif %}
-<article><h2>Recent marks</h2>{% for a in log %}<div class="line">{{a.student}} · {{a.day}}<b>{{a.present|yesno:"Present,Absent"}}</b></div>{% empty %}No records yet.{% endfor %}</article>{% endif %}
-{% if page == 'Classroom' %}{% for l in lessons %}<article><small>{{l.batch}} · {{l.created|date:"j M"}}</small><h2>{{l.title}}</h2><div class="notes">{{l.notes}}</div></article>{% empty %}<article>No lessons published yet.</article>{% endfor %}{% endif %}
-{% if page == 'Practice' %}{% if scores %}<article><h2>Topic accuracy</h2><p>Lowest first · {% if staff %}all visible attempts{% else %}your linked student's attempts{% endif %}</p>{% for topic,good,num,rate in scores %}<div class="line"><b>{{topic}}</b>{{good}} of {{num}} correct · {{rate}}%</div>{% endfor %}</article>{% endif %}{% for q in questions %}<article><small>{{q.batch}} · {{q.topic}}</small><h2>{{q.prompt}}</h2><form method="post">{% csrf_token %}<input type="hidden" name="qid" value="{{q.pk}}">{% for code,opt in q.options %}<label class="option">{% if m.role == 'Student' and not q.answer %}<input type="radio" name="choice" value="{{code}}" required>{% endif %} {{code}}. {{opt}}</label>{% endfor %}
+{% if roster %}<div class="actions mark-bar"><button type="button" class="btn-sm btn-outline-app" data-mark-all="yes">Mark all Present</button><button type="button" class="btn-sm btn-outline-app" data-mark-all="no">Mark all Absent</button></div>{% endif %}
+<form method="post" id="attendance-form">{% csrf_token %}{% for s in roster %}<div class="line"><div><b>{{s}}</b>{% if owner and s.mark == False %} <span class="badge badge-bad">Absent</span>{% endif %}</div><div><label><input type="radio" required name="{{s.pk}}" value="yes" {% if s.mark == True %}checked{% endif %}> Present</label> <label><input type="radio" name="{{s.pk}}" value="no" {% if s.mark == False %}checked{% endif %}> Absent</label></div></div>{% empty %}No students enrolled on this date.{% endfor %}{% if roster %}<button>Save attendance</button>{% endif %}</form>
+{% if owner and roster %}<details class="sub-details"><summary>Send absent alert to parent (requires opt-in consent)</summary>
+{% for s in roster %}{% if s.mark == False %}<form method="post" action="/billing/action/" class="inline-actions">{% csrf_token %}<input type="hidden" name="student" value="{{s.pk}}"><input type="hidden" name="day" value="{{day|date:'Y-m-d'}}"><input type="hidden" name="agree" value="yes"><span>{{s}}</span><select name="channel"><option>SMS</option><option>WhatsApp</option></select><button name="op" value="absent_alert" class="btn-sm">Send alert</button></form>{% endif %}{% endfor %}
+</details>{% endif %}
+</article>{% endif %}
+<article><h2>Holidays</h2>{% for h in holidays %}<div class="line"><b>{{h.day}} · {{h.title}}</b>{% if owner %}<form method="post" action="/holiday/save/">{% csrf_token %}<input type="hidden" name="hid" value="{{h.pk}}"><button name="op" value="delete" class="btn-sm btn-danger">Remove</button></form>{% endif %}</div>{% empty %}<p>No holidays scheduled.</p>{% endfor %}{% if owner and holiday_form %}<details><summary>＋ Add holiday</summary><form method="post" action="/holiday/save/">{% csrf_token %}{{holiday_form.as_div}}<button>Save holiday</button></form></details>{% endif %}</article>
+<article><h2>Recent marks</h2>{% for a in log %}<div class="line">{{a.student}} · {{a.day}}<b>{{a.present|yesno:"Present,Absent"}}</b></div>{% empty %}No records yet.{% endfor %}</article>
+{% endif %}
+
+{% if page == 'Classroom' %}
+{% if staff %}
+<details {% if ann_form.errors %}open{% endif %}><summary>📌 Post notice / announcement</summary><form method="post">{% csrf_token %}<input type="hidden" name="op" value="announcement">{{ann_form.as_div}}<button>Post notice</button></form></details>
+<details {% if asg_form.errors %}open{% endif %}><summary>📝 Publish homework / assignment</summary><form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="op" value="assignment">{{asg_form.as_div}}<button>Publish homework</button></form></details>
+{% endif %}
+<article><h2>Notice board</h2>{% for n in announcements %}<div class="line"><div><b>{% if n.pinned %}📌 {% endif %}{{n.title}}</b> <span class="badge">{{n.batch|default:"All batches"}}</span><p>{{n.body}}</p></div><div class="actions"><small>{{n.created|date:"j M"}}</small>{% if staff %}<form method="post" action="/announcement/{{n.pk}}/delete/">{% csrf_token %}<button class="btn-sm btn-danger">Remove</button></form>{% endif %}</div></div>{% empty %}<p>No announcements yet.</p>{% endfor %}</article>
+<article><h2>Homework &amp; assignments</h2>{% for a in assignments %}<div class="line"><div><a href="/assignment/{{a.pk}}/"><b>{{a.title}}</b></a><p>{{a.batch}} · Due {{a.due_date|date:"d M Y"}}</p></div><a class="btn-sm btn-outline-app" href="/assignment/{{a.pk}}/">Open →</a></div>{% empty %}<p>No assignments yet.</p>{% endfor %}</article>
+{% for l in lessons %}<article><div class="row"><div><small>{{l.batch}} · {{l.created|date:"j M"}}</small><h2>{{l.title}}</h2></div>{% if staff %}<a class="btn-sm btn-outline-app" href="/lesson/{{l.pk}}/edit/">Edit</a>{% endif %}</div><div class="notes">{{l.notes}}</div>{% if l.link or l.attachment %}<div class="actions lesson-links">{% if l.link %}<a class="btn-sm btn-outline-app" href="{{l.link}}" rel="noopener noreferrer" target="_blank">Open video / link ↗</a>{% endif %}{% if l.attachment %}<a class="btn-sm btn-outline-app" href="/file/lesson/{{l.pk}}/">Download attachment ↓</a>{% endif %}</div>{% endif %}</article>{% empty %}<article>No lessons published yet.</article>{% endfor %}
+{% endif %}
+
+{% if page == 'Practice' %}{% if scores %}<article><h2>Topic accuracy</h2><p>Lowest first · {% if staff %}all visible attempts{% else %}your linked student's attempts{% endif %}</p>{% for topic,good,num,rate in scores %}<div class="line"><b>{{topic}}</b>{{good}} of {{num}} correct · {{rate}}%</div>{% endfor %}</article>{% endif %}{% for q in questions %}<article><div class="row"><small>{{q.batch}} · {{q.topic}}</small>{% if staff %}<a class="btn-sm btn-outline-app" href="/question/{{q.pk}}/edit/">Edit</a>{% endif %}</div><h2>{{q.prompt}}</h2><form method="post">{% csrf_token %}<input type="hidden" name="qid" value="{{q.pk}}">{% for code,opt in q.options %}<label class="option">{% if m.role == 'Student' and not q.answer %}<input type="radio" name="choice" value="{{code}}" required>{% endif %} {{code}}. {{opt}}</label>{% endfor %}
 {% if staff %}Key {{q.key}} · {{q.score}} of {{q.attempts}} correct{% elif q.answer %}Selected {{q.answer.choice}} · Correct answer {{q.key}}{% elif m.role == 'Student' %}<button>Submit once</button>{% else %}Awaiting attempt{% endif %}</form></article>{% empty %}<article>No practice questions yet.</article>{% endfor %}{% endif %}
 </section></main>{% endblock %}

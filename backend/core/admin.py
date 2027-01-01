@@ -1,20 +1,30 @@
 from django.contrib import admin
 
 from .models import (
+    AIDraft,
+    Announcement,
     Answer,
+    Assignment,
     Attendance,
     Batch,
     Checkout,
     Consent,
     Delivery,
+    Enquiry,
     Event,
+    Exam,
+    ExamResult,
     Hit,
+    Holiday,
+    Installment,
     Institute,
     Lesson,
     Member,
     Payment,
     Question,
+    ScheduleSlot,
     Student,
+    Submission,
 )
 
 
@@ -56,20 +66,42 @@ class BatchAdmin(admin.ModelAdmin):
     raw_id_fields = ("org", "teacher")
 
 
+@admin.register(ScheduleSlot)
+class ScheduleSlotAdmin(admin.ModelAdmin):
+    list_display = ("id", "batch", "day", "start_time", "end_time", "room")
+    list_filter = ("org", "day")
+    raw_id_fields = ("org", "batch")
+
+
+@admin.register(Holiday)
+class HolidayAdmin(admin.ModelAdmin):
+    list_display = ("id", "org", "day", "title")
+    list_filter = ("org", "day")
+    search_fields = ("title",)
+
+
 @admin.register(Student)
 class StudentAdmin(admin.ModelAdmin):
-    list_display = ("id", "name", "batch", "phone", "fee", "admitted")
-    list_filter = ("batch__org", "admitted")
-    search_fields = ("name", "phone", "batch__name")
+    list_display = ("id", "name", "batch", "phone", "fee", "discount", "archived", "admitted")
+    list_filter = ("batch__org", "archived", "admitted")
+    search_fields = ("name", "phone", "parent_name", "batch__name")
     list_select_related = ("batch", "batch__org")
     raw_id_fields = ("batch",)
 
 
+@admin.register(Installment)
+class InstallmentAdmin(admin.ModelAdmin):
+    list_display = ("id", "student", "title", "amount", "due_date")
+    list_filter = ("due_date", "student__batch__org")
+    search_fields = ("student__name", "title")
+    raw_id_fields = ("student",)
+
+
 @admin.register(Payment)
 class PaymentAdmin(ReadOnlyAdmin):
-    list_display = ("id", "student", "amount", "method", "by", "created")
-    list_filter = ("method", "created", "student__batch__org")
-    search_fields = ("student__name", "token", "by__username")
+    list_display = ("id", "invoice_no", "student", "amount", "method", "voided", "by", "created")
+    list_filter = ("method", "voided", "created", "student__batch__org")
+    search_fields = ("invoice_no", "student__name", "token", "by__username")
     list_select_related = ("student", "by")
 
 
@@ -91,6 +123,27 @@ class LessonAdmin(admin.ModelAdmin):
     raw_id_fields = ("batch",)
 
 
+@admin.register(Announcement)
+class AnnouncementAdmin(admin.ModelAdmin):
+    list_display = ("id", "title", "org", "batch", "pinned", "created")
+    list_filter = ("org", "pinned", "created")
+    search_fields = ("title", "body")
+
+
+@admin.register(Assignment)
+class AssignmentAdmin(admin.ModelAdmin):
+    list_display = ("id", "title", "batch", "due_date", "created")
+    list_filter = ("batch__org", "due_date")
+    search_fields = ("title",)
+
+
+@admin.register(Submission)
+class SubmissionAdmin(admin.ModelAdmin):
+    list_display = ("id", "assignment", "student", "grade", "submitted_at")
+    list_filter = ("assignment__batch__org",)
+    search_fields = ("student__name", "assignment__title")
+
+
 @admin.register(Question)
 class QuestionAdmin(admin.ModelAdmin):
     list_display = ("id", "topic", "batch", "key")
@@ -108,18 +161,37 @@ class AnswerAdmin(ReadOnlyAdmin):
     list_select_related = ("student", "question")
 
 
+@admin.register(Exam)
+class ExamAdmin(admin.ModelAdmin):
+    list_display = ("id", "title", "batch", "kind", "exam_date", "total_marks", "published")
+    list_filter = ("org", "kind", "published")
+    search_fields = ("title", "subject")
+
+
+@admin.register(ExamResult)
+class ExamResultAdmin(admin.ModelAdmin):
+    list_display = ("id", "exam", "student", "marks", "submitted_at")
+    list_filter = ("exam__org",)
+    search_fields = ("student__name", "exam__title")
+
+
+@admin.register(Enquiry)
+class EnquiryAdmin(admin.ModelAdmin):
+    list_display = ("id", "name", "phone", "org", "status", "follow_up_date")
+    list_filter = ("org", "status")
+    search_fields = ("name", "phone", "parent_name")
+
+
+@admin.register(AIDraft)
+class AIDraftAdmin(ReadOnlyAdmin):
+    list_display = ("id", "org", "batch", "task", "language", "by", "created")
+    list_filter = ("org", "task", "language")
+    search_fields = ("output", "source_text")
+
+
 @admin.register(Checkout)
 class CheckoutAdmin(ReadOnlyAdmin):
-    list_display = (
-        "id",
-        "org",
-        "student",
-        "plan",
-        "amount",
-        "status",
-        "remote",
-        "created",
-    )
+    list_display = ("id", "org", "student", "plan", "amount", "status", "remote", "created")
     list_filter = ("status", "plan", "org")
     search_fields = ("reference", "remote", "org__name", "student__name")
     list_select_related = ("org", "student", "receipt")
@@ -127,8 +199,8 @@ class CheckoutAdmin(ReadOnlyAdmin):
 
 @admin.register(Delivery)
 class DeliveryAdmin(ReadOnlyAdmin):
-    list_display = ("id", "student", "channel", "state", "remote", "created")
-    list_filter = ("channel", "state", "created")
+    list_display = ("id", "student", "channel", "kind", "state", "remote", "created")
+    list_filter = ("channel", "kind", "state", "created")
     search_fields = ("student__name", "remote", "token")
     list_select_related = ("student", "actor")
 

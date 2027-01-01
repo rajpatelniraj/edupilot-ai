@@ -124,6 +124,7 @@ if DATABASES["default"]["CONN_MAX_AGE"] > 0:
 INSTALLED_APPS += ["core"]
 STATIC_ROOT = BASE_DIR / "public" if PROD else None
 STATICFILES_DIRS = [BASE_DIR.parent / "frontend" / "assets"]
+MEDIA_ROOT = BASE_DIR / "media"
 STORAGES = {
     "default": {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
