@@ -23,6 +23,7 @@
 {% if e.converted_student %}<a class="btn-sm btn-outline-app" href="/student/{{e.converted_student_id}}/">View student →</a>
 {% else %}
 <a class="btn-sm" href="/enquiry/{{e.pk}}/convert/">Convert to student →</a>
+<a class="btn-sm btn-outline-app" href="/enquiry/{{e.pk}}/edit/">Edit</a>
 <form method="post" class="inline-actions">{% csrf_token %}<input type="hidden" name="eid" value="{{e.pk}}"><select name="status">{% for st in statuses %}<option value="{{st}}" {% if e.status == st %}selected{% endif %}>{{st}}</option>{% endfor %}</select><button name="op" value="status" class="btn-sm btn-outline-app">Update</button><button name="op" value="delete" class="btn-sm btn-danger">Delete</button></form>
 {% endif %}
 </div>

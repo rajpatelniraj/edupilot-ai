@@ -5,7 +5,7 @@
 <main class="desk"><header><button id="menu" aria-label="Menu">☰</button><b>{{org}}</b><span>{{today|date:"D, j M Y"}}</span><button id="theme" aria-label="Toggle dark mode">◐</button></header>
 <section>
 {% for msg in messages %}<div class="alert alert-{{msg.tags|default:'info'}}" role="{% if 'error' in msg.tags %}alert{% else %}status{% endif %}"><span>{{msg}}</span><button type="button" class="alert-close" aria-label="Dismiss notification">×</button></div>{% endfor %}
-<div class="row"><div><small>{{exam.batch}} · {{exam.kind}} · {{exam.exam_date|date:"d M Y"}}</small><h1>{{exam.title}}</h1></div><a class="btn-sm btn-outline-app" href="/app/Exams/">← Exams</a></div>
+<div class="row"><div><small>{{exam.batch}} · {{exam.kind}} · {{exam.exam_date|date:"d M Y"}}</small><h1>{{exam.title}}</h1></div><div class="actions">{% if staff %}<a class="btn-sm btn-outline-app" href="/exam/{{exam.pk}}/edit/">Edit exam</a>{% endif %}<a class="btn-sm btn-outline-app" href="/app/Exams/">← Exams</a></div></div>
 
 {% if staff %}
 <article><h2>Enter / update marks (Out of {{exam.total_marks}})</h2>

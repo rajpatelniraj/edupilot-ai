@@ -334,6 +334,7 @@ def panel(ctx, students):
     ctx.update(
         students=rows,
         orders=orders[:100],
+        orders_qs=orders,
         plans=g.PLANS.items(),
         limit=g.capacity(org),
         fee_on=g.enabled(org.pk),

@@ -319,6 +319,34 @@ def enquiries_page(r):
 
 
 @login_required
+def edit_enquiry(r, pk):
+    ctx, stop = _ctx_guard(r)
+    if stop:
+        return ctx
+    if not ctx["owner"]:
+        raise Http404
+    e = get_object_or_404(Enquiry, pk=pk, org=ctx["org"])
+    if r.method == "POST" and r.POST.get("op") == "delete":
+        e.delete()
+        messages.success(r, "Enquiry deleted")
+        return redirect("/app/Enquiries/")
+    form = EnquiryForm(r.POST or None, instance=e)
+    form.fields["interested_batch"].queryset = ctx["batches"]
+    if r.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(r, "Enquiry updated")
+        return redirect("/app/Enquiries/")
+    ctx.update(
+        page="Enquiries",
+        form=form,
+        heading=f"Edit enquiry: {e.name}",
+        back="/app/Enquiries/",
+        can_delete=True,
+    )
+    return render(r, "manage_form.html", ctx)
+
+
+@login_required
 def convert_enquiry(r, pk):
     ctx, stop = _ctx_guard(r)
     if stop:

@@ -341,6 +341,8 @@ def desk(r, page="Overview", pk=None):
     )
     if page == "Billing":
         operations.panel(ctx, students)
+        ord_page, ord_qs = paginate(r, ctx["orders_qs"], per_page=20, param="ord_page")
+        ctx.update(orders=ord_page, ord_page_obj=ord_page, ord_page_qs=ord_qs)
 
     form = None
     if page == "Classroom" and staff and r.method == "POST":
@@ -673,7 +675,7 @@ def desk(r, page="Overview", pk=None):
     if page in ("Overview", "Fees") and "Fees" in nav:
         paid = total_paid(payments)
         net_fees = sum(s.net_fee() for s in students)
-        pay_page, pay_qs = paginate(r, payments, per_page=25)
+        pay_page, pay_qs = paginate(r, payments, per_page=25, param="pay_page")
         ctx.update(
             paid=paid,
             due=max(0, net_fees - paid),
@@ -692,6 +694,23 @@ def desk(r, page="Overview", pk=None):
                 .order_by("-month")[:6]
             )
             ctx["monthly"] = monthly
+            overdue_rows = []
+            for st in students.annotate(
+                paid_amt=Sum(
+                    "payment__amount", filter=Q(payment__voided=False), default=0
+                )
+            ).prefetch_related("installments"):
+                rem = st.paid_amt
+                for inst in st.installments.all():
+                    if rem >= inst.amount:
+                        rem -= inst.amount
+                    else:
+                        short = inst.amount - rem
+                        rem = 0
+                        if inst.due_date < today:
+                            overdue_rows.append((st, inst, short))
+            overdue_rows.sort(key=lambda x: x[1].due_date)
+            ctx["overdue_installments"] = overdue_rows[:25]
 
     if page in ("Students", "Fees"):
         qs = students
@@ -730,7 +749,12 @@ def desk(r, page="Overview", pk=None):
             ctx["slot_form"] = sf
 
     if page == "Accounts":
-        ctx["accounts"] = Member.objects.filter(org=org).select_related("user", "child")
+        acc_page, acc_qs = paginate(
+            r,
+            Member.objects.filter(org=org).select_related("user", "child").order_by("pk"),
+            per_page=25,
+        )
+        ctx.update(accounts=acc_page, page_obj=acc_page, page_qs=acc_qs)
 
     if page == "Classroom":
         l_page, l_qs = paginate(
@@ -738,11 +762,19 @@ def desk(r, page="Overview", pk=None):
             Lesson.objects.filter(batch__in=batches).select_related("batch").order_by("-pk"),
             per_page=15,
         )
+        asg_page, asg_qs = paginate(
+            r,
+            Assignment.objects.filter(batch__in=batches).select_related("batch"),
+            per_page=15,
+            param="asg_page",
+        )
         ctx["lessons"] = l_page
         ctx["page_obj"] = l_page
         ctx["page_qs"] = l_qs
         ctx["announcements"] = _announcements_for(org, batches, staff)[:15]
-        ctx["assignments"] = Assignment.objects.filter(batch__in=batches).select_related("batch")[:25]
+        ctx["assignments"] = asg_page
+        ctx["asg_page_obj"] = asg_page
+        ctx["asg_page_qs"] = asg_qs
         if staff:
             if "ann_form" not in ctx:
                 af = AnnouncementForm()

@@ -5,7 +5,7 @@
 <main class="desk"><header><button id="menu" aria-label="Menu">☰</button><b>{{org}}</b><span>{{today|date:"D, j M Y"}}</span><button id="theme" aria-label="Toggle dark mode">◐</button></header>
 <section>
 {% for msg in messages %}<div class="alert alert-{{msg.tags|default:'info'}}" role="{% if 'error' in msg.tags %}alert{% else %}status{% endif %}"><span>{{msg}}</span><button type="button" class="alert-close" aria-label="Dismiss notification">×</button></div>{% endfor %}
-<div class="row"><div><small>{{assignment.batch}} · Due {{assignment.due_date|date:"d M Y"}}</small><h1>{{assignment.title}}</h1></div><a class="btn-sm btn-outline-app" href="/app/Classroom/">← Classroom</a></div>
+<div class="row"><div><small>{{assignment.batch}} · Due {{assignment.due_date|date:"d M Y"}}</small><h1>{{assignment.title}}</h1></div><div class="actions">{% if staff %}<a class="btn-sm btn-outline-app" href="/assignment/{{assignment.pk}}/edit/">Edit</a>{% endif %}<a class="btn-sm btn-outline-app" href="/app/Classroom/">← Classroom</a></div></div>
 <article><div class="notes">{{assignment.instructions}}</div>{% if assignment.attachment %}<div class="lesson-links"><a class="btn-sm btn-outline-app" href="/file/assignment/{{assignment.pk}}/">Download worksheet ↓</a></div>{% endif %}
 {% if staff %}<form method="post" class="void-box">{% csrf_token %}<button name="op" value="delete" class="btn-sm btn-danger">Delete assignment</button></form>{% endif %}</article>
 

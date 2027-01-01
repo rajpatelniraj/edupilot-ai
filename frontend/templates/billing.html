@@ -14,7 +14,7 @@
 <form action="/billing/action/" method="post">{% csrf_token %}<input type="hidden" name="checkout" value="{{c.pk}}">
 {% if c.status == 'created' and c.url %}<a href="{{c.url}}" rel="noopener noreferrer" target="_blank">Open Razorpay ↗</a>{% endif %} <button name="op" value="refresh">Refresh</button>
 {% if owner and c.status == 'active' and not c.cancel_pending %}<label><input type="checkbox" name="agree" value="yes"> Confirm cancellation</label> <button name="op" value="cancel">Cancel at cycle end</button>{% endif %}</form>{% endif %}</div>
-{% empty %}No checkouts yet.{% endfor %}</article>
+{% empty %}No checkouts yet.{% endfor %}{% include "pagination.html" with page_obj=ord_page_obj page_qs=ord_page_qs page_param="ord_page" %}</article>
 {% if owner %}
 <details open><summary>Fee reminders</summary><p>SMS {% if sms %}enabled{% else %}off{% endif %} · WhatsApp {% if wa %}enabled{% else %}off{% endif %} · One reminder per channel per learner every 24 hours.</p>
 <form method="post" action="/billing/action/">{% csrf_token %}<input type="hidden" name="token" value="{{token}}">

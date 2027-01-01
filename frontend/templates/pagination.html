@@ -1,11 +1,11 @@
 {% if page_obj and page_obj.paginator.num_pages > 1 %}
 <nav class="pager" aria-label="Pagination">
   {% if page_obj.has_previous %}
-  <a class="btn-sm btn-outline-app" href="?{% if page_qs %}{{page_qs}}&amp;{% endif %}page={{page_obj.previous_page_number}}">← Prev</a>
+  <a class="btn-sm btn-outline-app" href="?{% if page_qs %}{{page_qs}}&amp;{% endif %}{{page_param|default:'page'}}={{page_obj.previous_page_number}}">← Prev</a>
   {% endif %}
   <span class="pager-info">Page {{page_obj.number}} of {{page_obj.paginator.num_pages}}</span>
   {% if page_obj.has_next %}
-  <a class="btn-sm btn-outline-app" href="?{% if page_qs %}{{page_qs}}&amp;{% endif %}page={{page_obj.next_page_number}}">Next →</a>
+  <a class="btn-sm btn-outline-app" href="?{% if page_qs %}{{page_qs}}&amp;{% endif %}{{page_param|default:'page'}}={{page_obj.next_page_number}}">Next →</a>
   {% endif %}
 </nav>
 {% endif %}

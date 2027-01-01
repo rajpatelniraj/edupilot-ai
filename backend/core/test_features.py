@@ -431,3 +431,130 @@ class CoreCoachingFeatureTests(TestCase):
             )
             self.assertTrue(Delivery.objects.filter(student=self.student, kind="absent").exists())
             self.assertFalse(Delivery.objects.filter(student=no_consent).exists())
+
+    def test_sprint2_edit_views_defaulters_csv_overdue_and_independent_pagination(self):
+        # Edit Announcement
+        ann = Announcement.objects.create(
+            org=self.org, batch=self.batch, title="Old Notice", body="Old", by=self.owner
+        )
+        self.client.post(
+            f"/announcement/{ann.pk}/edit/",
+            dict(op="save", batch=self.batch.pk, title="Updated Notice", body="New body"),
+        )
+        ann.refresh_from_db()
+        self.assertEqual(ann.title, "Updated Notice")
+
+        # Edit Assignment
+        asg = Assignment.objects.create(
+            batch=self.batch,
+            title="Old HW",
+            instructions="Do Q1",
+            due_date=date.today() + timedelta(days=2),
+            by=self.owner,
+        )
+        self.client.post(
+            f"/assignment/{asg.pk}/edit/",
+            dict(
+                op="save",
+                batch=self.batch.pk,
+                title="Updated HW",
+                instructions="Do Q1-Q5",
+                due_date=(date.today() + timedelta(days=4)).isoformat(),
+            ),
+        )
+        asg.refresh_from_db()
+        self.assertEqual(asg.title, "Updated HW")
+
+        # Edit Exam
+        exam = Exam.objects.create(
+            org=self.org,
+            batch=self.batch,
+            title="Old Test",
+            kind="Offline",
+            exam_date=date.today(),
+            total_marks=50,
+            duration_minutes=30,
+        )
+        self.client.post(
+            f"/exam/{exam.pk}/edit/",
+            dict(
+                op="save",
+                batch=self.batch.pk,
+                title="Updated Test",
+                kind="Offline",
+                exam_date=date.today().isoformat(),
+                total_marks=100,
+                duration_minutes=60,
+                published="on",
+            ),
+        )
+        exam.refresh_from_db()
+        self.assertEqual((exam.title, exam.total_marks), ("Updated Test", 100))
+
+        # Edit Enquiry
+        enq = Enquiry.objects.create(
+            org=self.org, name="Karan", phone="9988001122", status="New", by=self.owner
+        )
+        self.client.post(
+            f"/enquiry/{enq.pk}/edit/",
+            dict(
+                op="save",
+                name="Karan Mehta",
+                phone="9988001122",
+                status="Follow-up",
+                notes="Call tomorrow",
+            ),
+        )
+        enq.refresh_from_db()
+        self.assertEqual((enq.name, enq.status), ("Karan Mehta", "Follow-up"))
+
+        # Overdue installment panel on /app/Fees/ + Defaulters CSV export (formula-safe)
+        self.student.name = "=BAD"
+        self.student.save()
+        Installment.objects.create(
+            student=self.student,
+            title="June Fee",
+            amount=4000,
+            due_date=date.today() - timedelta(days=10),
+        )
+        fees_page = self.client.get("/app/Fees/")
+        self.assertContains(fees_page, "Overdue installments")
+        self.assertContains(fees_page, "June Fee")
+
+        d_csv = self.client.get("/export/defaulters/")
+        self.assertEqual(d_csv.status_code, 200)
+        self.assertContains(d_csv, "'=BAD")
+        self.assertContains(d_csv, ",1,4000")
+
+        # Cross-tenant checks
+        self.client.force_login(self.other_user)
+        for url in [
+            f"/announcement/{ann.pk}/edit/",
+            f"/assignment/{asg.pk}/edit/",
+            f"/exam/{exam.pk}/edit/",
+            f"/enquiry/{enq.pk}/edit/",
+        ]:
+            self.assertEqual(self.client.get(url).status_code, 404)
+
+        # Teacher cannot export defaulters
+        tu, _ = self._teacher_user()
+        self.client.force_login(tu)
+        self.assertEqual(self.client.get("/export/defaulters/").status_code, 404)
+
+        # Independent pay_page on Fees
+        self.client.force_login(self.owner)
+        Payment.objects.bulk_create(
+            [
+                Payment(
+                    student=self.student,
+                    amount=10,
+                    method="Cash",
+                    token=uuid.uuid4(),
+                    invoice_no=f"INV-T-{i:04d}",
+                    by=self.owner,
+                )
+                for i in range(26)
+            ]
+        )
+        fp = self.client.get("/app/Fees/?pay_page=2")
+        self.assertContains(fp, "pay_page=1")

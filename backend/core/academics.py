@@ -1,19 +1,20 @@
 """Student 360 profile/ledger, classroom homework/notices, exams/marks, and safe file downloads."""
 
+import csv
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone as tz
 from django.views.decorators.http import require_POST
 
 from . import gateway
-from .common import get_scope, paginate, total_paid
+from .common import get_scope, paginate, safe_csv_cell, total_paid
 from .forms import (
     AnnouncementForm,
     AssignmentForm,
@@ -271,6 +272,168 @@ def edit_question(r, pk):
         return redirect("/app/Practice/")
     ctx.update(page="Practice", form=form, heading=f"Edit question #{q.pk}", back="/app/Practice/", can_delete=True)
     return render(r, "manage_form.html", ctx)
+
+
+@login_required
+def edit_announcement(r, pk):
+    ctx, stop = _ctx_guard(r)
+    if stop:
+        return ctx
+    if not ctx["staff"]:
+        raise Http404
+    qs = Announcement.objects.filter(org=ctx["org"])
+    if not ctx["owner"]:
+        qs = qs.filter(batch__in=ctx["batches"])
+    ann = get_object_or_404(qs, pk=pk)
+    if r.method == "POST" and r.POST.get("op") == "delete":
+        ann.delete()
+        messages.success(r, "Announcement removed")
+        return redirect("/app/Classroom/")
+    form = AnnouncementForm(r.POST or None, instance=ann)
+    form.fields["batch"].queryset = ctx["batches"]
+    if r.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(r, "Notice updated")
+        return redirect("/app/Classroom/")
+    ctx.update(
+        page="Classroom",
+        form=form,
+        heading=f"Edit notice: {ann.title}",
+        back="/app/Classroom/",
+        can_delete=True,
+    )
+    return render(r, "manage_form.html", ctx)
+
+
+@login_required
+def edit_assignment(r, pk):
+    ctx, stop = _ctx_guard(r)
+    if stop:
+        return ctx
+    if not ctx["staff"]:
+        raise Http404
+    asg = get_object_or_404(Assignment, pk=pk, batch__in=ctx["batches"])
+    if r.method == "POST" and r.POST.get("op") == "delete":
+        asg.delete()
+        messages.success(r, "Assignment deleted")
+        return redirect("/app/Classroom/")
+    form = AssignmentForm(r.POST or None, r.FILES or None, instance=asg)
+    form.fields["batch"].queryset = ctx["batches"]
+    if r.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(r, "Homework updated")
+        return redirect("assignment_detail", pk=asg.pk)
+    ctx.update(
+        page="Classroom",
+        form=form,
+        heading=f"Edit homework: {asg.title}",
+        back=f"/assignment/{asg.pk}/",
+        can_delete=True,
+    )
+    return render(r, "manage_form.html", ctx)
+
+
+@login_required
+def edit_exam(r, pk):
+    ctx, stop = _ctx_guard(r)
+    if stop:
+        return ctx
+    if not ctx["staff"]:
+        raise Http404
+    exam = get_object_or_404(Exam, pk=pk, org=ctx["org"], batch__in=ctx["batches"])
+    if r.method == "POST" and r.POST.get("op") == "delete":
+        exam.delete()
+        messages.success(r, "Exam deleted")
+        return redirect("/app/Exams/")
+    form = ExamForm(r.POST or None, instance=exam)
+    form.fields["batch"].queryset = ctx["batches"]
+    form.fields["questions"].queryset = Question.objects.filter(
+        batch__in=ctx["batches"]
+    ).order_by("-pk")
+    if r.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(r, "Exam updated")
+        return redirect("exam_detail", pk=exam.pk)
+    ctx.update(
+        page="Exams",
+        form=form,
+        heading=f"Edit exam: {exam.title}",
+        back=f"/exam/{exam.pk}/",
+        can_delete=True,
+    )
+    return render(r, "manage_form.html", ctx)
+
+
+@login_required
+def export_defaulters(r):
+    ctx, stop = _ctx_guard(r)
+    if stop:
+        return ctx
+    if not ctx["owner"]:
+        raise Http404
+    today = ctx["today"]
+    rows = (
+        ctx["students"]
+        .annotate(
+            collected=Sum(
+                "payment__amount", filter=Q(payment__voided=False), default=0
+            )
+        )
+        .prefetch_related("installments")
+    )
+    defaulters = []
+    for s in rows:
+        due = max(0, s.net_fee() - s.collected)
+        if due <= 0:
+            continue
+        remaining = s.collected
+        overdue_count = overdue_amt = 0
+        for inst in s.installments.all():
+            if remaining >= inst.amount:
+                remaining -= inst.amount
+            else:
+                short = inst.amount - remaining
+                remaining = 0
+                if inst.due_date < today:
+                    overdue_count += 1
+                    overdue_amt += short
+        defaulters.append((s, due, overdue_count, overdue_amt))
+    defaulters.sort(key=lambda x: (-x[3], -x[1]))
+    res = HttpResponse(
+        content_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=defaulters.csv"},
+    )
+    w = csv.writer(res)
+    w.writerow(
+        [
+            "Student ID",
+            "Name",
+            "Batch",
+            "Phone",
+            "Parent",
+            "Net Fee",
+            "Paid",
+            "Due",
+            "Overdue Installments",
+            "Overdue Amount",
+        ]
+    )
+    for s, due, oc, oa in defaulters:
+        w.writerow(
+            [
+                s.pk,
+                safe_csv_cell(s.name),
+                safe_csv_cell(s.batch.name),
+                safe_csv_cell(s.phone),
+                safe_csv_cell(s.parent_name),
+                s.net_fee(),
+                s.collected,
+                due,
+                oc,
+                oa,
+            ]
+        )
+    return res
 
 
 @login_required

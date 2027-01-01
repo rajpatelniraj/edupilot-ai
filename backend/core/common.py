@@ -58,11 +58,11 @@ def total_paid(payments_qs):
     return payments_qs.filter(voided=False).aggregate(x=Sum("amount"))["x"] or 0
 
 
-def paginate(request, items, per_page=25):
+def paginate(request, items, per_page=25, param="page"):
     paginator = Paginator(items, per_page)
-    page_obj = paginator.get_page(request.GET.get("page"))
+    page_obj = paginator.get_page(request.GET.get(param))
     params = request.GET.copy()
-    params.pop("page", None)
+    params.pop(param, None)
     return page_obj, params.urlencode()
 
 
