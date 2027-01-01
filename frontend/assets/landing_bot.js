@@ -10,18 +10,11 @@
   const form = document.getElementById("lp-bot-form");
   const input = document.getElementById("lp-bot-input");
   const sendBtn = document.getElementById("lp-bot-send");
-  const modeBadge = document.getElementById("lp-bot-mode");
   const chipsWrap = document.getElementById("lp-bot-chips");
   const endpoint = root.dataset.endpoint || "/api/assistant/";
 
   const history = [];
   let busy = false;
-
-  const MODE_LABELS = {
-    openai: "RAG · GPT",
-    gemini: "RAG · Gemini",
-    "rag-local": "RAG · Local",
-  };
 
   function getCsrfToken() {
     const meta = document.querySelector('meta[name="csrf-token"]');
@@ -127,7 +120,7 @@
     log.textContent = "";
     addMessage(
       "bot",
-      "Hi! I’m the EduPilot AI assistant (RAG + LLM). Ask me anything in English, Hinglish, or हिन्दी about features, pricing, free trial, Email OTP / Google login, or setup!"
+      "Hi! I’m EduPilot AI Assistant. Ask me anything in English, Hinglish, or हिन्दी about features, pricing, free trial, Email OTP / Google login, or setup!"
     );
     if (chipsWrap) chipsWrap.hidden = false;
   }
@@ -166,10 +159,6 @@
         );
       } else {
         const reply = data.reply || "I could not generate a response right now.";
-        if (data.mode && modeBadge) {
-          modeBadge.textContent = MODE_LABELS[data.mode] || "RAG · Local";
-          modeBadge.dataset.mode = data.mode;
-        }
         addMessage("bot", reply, {
           sources: data.sources,
           actions: data.actions,
