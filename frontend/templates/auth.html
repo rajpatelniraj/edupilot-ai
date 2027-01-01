@@ -20,8 +20,8 @@
       <a class="logo auth-mobile-logo" href="/" style="color:var(--ink)"><img src="{% static 'icon.svg' %}" alt="EduPilot AI logo">EduPilot <i>AI</i></a>
       <h1>{% if change %}Change password{% elif join %}Create your institute{% else %}Welcome back{% endif %}</h1>
       <form method="post">{% csrf_token %}{{form.as_div}}<button>{% if change %}Save password{% elif join %}Create workspace{% else %}Sign in →{% endif %}</button></form>
-      {% if change %}
-      <details class="void-box"><summary>Email &amp; verification</summary>
+      {% if change and not user.is_superuser %}
+      <details class="void-box"><summary>Email &amp; verification {% if user.email %}{% if user.member.email_verified %}<span class="badge badge-ok">Verified</span>{% else %}<span class="badge badge-warn">Unverified</span>{% endif %}{% endif %}</summary>
       <p>Add your email address to enable self-service password resets.</p>
       <form method="post" action="/verify-email/send/">{% csrf_token %}<label>Email<input type="email" name="email" value="{{user.email}}" required placeholder="you@institute.com"></label><button>Send verification link</button></form>
       </details>

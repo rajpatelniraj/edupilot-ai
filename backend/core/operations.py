@@ -239,7 +239,7 @@ def action(r):
                 org=m.org, actor=r.user, label="Razorpay credentials removed"
             )
             messages.success(r, "Stored Razorpay credentials removed.")
-        elif op in ("bulk_send", "absent_alert"):
+        elif op in ("bulk_send", "absent_alert", "bulk_absent_alert"):
             if r.POST.get("agree") != "yes":
                 raise g.Problem("Confirm consent before sending alerts.")
             ch = r.POST.get("channel")
@@ -249,6 +249,42 @@ def action(r):
                 sent, skipped = bulk_fee_notify(m, students, ch)
                 messages.info(
                     r, f"Bulk reminder finished • {sent} sent, {skipped} skipped."
+                )
+            elif op == "bulk_absent_alert":
+                from .models import Attendance
+
+                day_str = r.POST.get("day", "")
+                batch_id = r.POST.get("batch", "")
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day_str):
+                    raise g.Problem("Invalid date.")
+                absent_qs = students.filter(
+                    attendance__day=day_str, attendance__present=False
+                ).distinct()
+                if batch_id.isdecimal():
+                    absent_qs = absent_qs.filter(batch_id=int(batch_id))
+                sent = skipped = 0
+                for s in absent_qs:
+                    if not has_consent(s, ch):
+                        skipped += 1
+                        continue
+                    try:
+                        notify(
+                            m,
+                            s,
+                            ch,
+                            uuid.uuid4(),
+                            kind="absent",
+                            custom_body=f"Attendance alert: {s.name} was marked absent on {day_str}.",
+                        )
+                        sent += 1
+                    except g.Problem:
+                        skipped += 1
+                messages.info(
+                    r, f"Absent alerts finished • {sent} sent, {skipped} skipped."
+                )
+                return redirect(
+                    f"/app/Attendance/?day={day_str}"
+                    + (f"&batch={batch_id}" if batch_id.isdecimal() else "")
                 )
             else:
                 s = get_object_or_404(students, pk=number(r, "student"))
@@ -353,6 +389,9 @@ def panel(ctx, students):
             consents=Consent.objects.filter(student__batch__org=org)
             .select_related("student")
             .order_by("-pk")[:15],
+            deliveries=Delivery.objects.filter(student__batch__org=org)
+            .select_related("student")
+            .order_by("-pk")[:20],
             events=Event.objects.filter(org=org)
             .select_related("actor")
             .order_by("-pk")[:30],

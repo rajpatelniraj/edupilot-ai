@@ -23,7 +23,8 @@
 <div><label><input type="checkbox" name="agree" value="yes"> I verified the recipient and their explicit permission for this channel.</label></div>
 <button name="op" value="allow">Record consent</button><button name="op" value="revoke">Revoke</button><button name="op" value="send">Send reminder</button></form>
 <form method="post" action="/billing/action/" class="inline-actions bulk-box">{% csrf_token %}<select name="channel"><option>SMS</option><option>WhatsApp</option></select><label><input type="checkbox" name="agree" value="yes" required> Send to all opted-in defaulters (respects 24h limit)</label><button name="op" value="bulk_send">Send bulk fee reminders</button></form>
-{% for c in consents %}<div class="line">{{c.student}} · {{c.channel}} · {{c.allowed|yesno:"Opted in,Revoked"}} · {{c.created|date:"j M H:i"}}</div>{% endfor %}</details>
+{% for c in consents %}<div class="line">{{c.student}} · {{c.channel}} · {{c.allowed|yesno:"Opted in,Revoked"}} · {{c.created|date:"j M H:i"}}</div>{% endfor %}
+{% if deliveries %}<h3>Recent reminder deliveries</h3>{% for d in deliveries %}<div class="line"><span>{{d.student}} · {{d.kind|title}} · {{d.channel}}</span><span><span class="badge {% if d.state == 'delivered' %}badge-ok{% elif d.state == 'failed' or d.state == 'undelivered' %}badge-bad{% else %}badge-warn{% endif %}">{{d.state|upper}}</span> <small>{{d.created|date:"j M H:i"}}</small></span></div>{% endfor %}{% endif %}</details>
 <details><summary>Razorpay gateway settings (encrypted)</summary>
 <p>Store your institute’s own Razorpay credentials encrypted in the database — no server restart required. Webhook URL: <code>{{webhook_url}}</code></p>
 {% if gw_cfg and gw_cfg.is_complete %}<p><span class="badge badge-ok">Configured</span> Key ID: <code>{{gw_cfg.key_id_masked}}</code> · Updated {{gw_cfg.updated_at|date:"d M Y, H:i"}}</p>{% endif %}

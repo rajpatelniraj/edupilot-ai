@@ -131,8 +131,18 @@ class ProductionBlockerTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         m = re.search(r"/reset/[^/]+/[^/]+/", mail.outbox[0].body)
         self.assertIsNotNone(m)
+        confirm_page = anon.get(m.group(0), follow=True)
+        self.assertEqual(confirm_page.status_code, 200)
+        done = anon.post(
+            confirm_page.request["PATH_INFO"],
+            {"new_password1": "ResetStrong99!", "new_password2": "ResetStrong99!"},
+        )
+        self.assertRedirects(done, "/reset/done/")
+        self.owner.refresh_from_db()
+        self.assertTrue(self.owner.check_password("ResetStrong99!"))
 
         mail.outbox.clear()
+        self.client.force_login(self.owner)
         self.client.post("/verify-email/send/", {"email": "owner@example.com"})
         self.assertEqual(len(mail.outbox), 1)
         vm = re.search(r"/verify-email/([^/\s]+)/", mail.outbox[0].body)

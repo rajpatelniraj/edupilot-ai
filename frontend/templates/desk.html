@@ -39,23 +39,30 @@
 <article>
 <div class="row"><h2>Generated result</h2>{% if current_draft %}<small>Saved as Draft #{{current_draft.pk}}</small>{% endif %}</div>
 <div class="notes">{{output}}</div>
+{% if staff and current_draft and current_draft.has_mcqs %}
+<form method="post" action="/ai-draft/{{current_draft.pk}}/action/" class="inline-actions void-box">{% csrf_token %}
+<select name="batch" required><option value="">Pick batch…</option>{% for b in batches %}<option value="{{b.pk}}">{{b}}</option>{% endfor %}</select>
+<input name="topic" placeholder="Topic name (e.g. Electricity)" required>
+<button name="op" value="import_mcqs">＋ Add MCQs to Practice</button>
+</form>
+{% endif %}
 </article>
 {% endif %}
 
-{% if page == 'AI Studio' and staff and ai_drafts %}
-<article><h2>Saved AI history</h2>
+{% if page == 'AI Studio' and ai_drafts %}
+<article><h2>{% if staff %}Saved AI history{% else %}Your recent doubts{% endif %}</h2>
 {% for dr in ai_drafts %}
 <div class="draft-card">
-<div class="row"><div><b>#{{dr.pk}} · {{dr.task}}</b> <span class="badge">{{dr.language}}</span> {% if dr.batch %}<span class="badge">{{dr.batch}}</span>{% endif %}</div><small>{{dr.by}} · {{dr.created|date:"d M H:i"}}</small></div>
-<details><summary>View draft</summary><div class="notes">{{dr.output}}</div>
-{% if dr.has_mcqs %}
+<div class="row"><div><b>#{{dr.pk}} · {{dr.task}}</b> <span class="badge">{{dr.language}}</span> {% if staff and dr.batch %}<span class="badge">{{dr.batch}}</span>{% endif %}</div><small>{% if staff %}{{dr.by}} · {% endif %}{{dr.created|date:"d M H:i"}}</small></div>
+<details><summary>{% if staff %}View draft{% else %}{{dr.source_text|truncatechars:80}}{% endif %}</summary>{% if not staff %}<p><small>Question: {{dr.source_text}}</small></p>{% endif %}<div class="notes">{{dr.output}}</div>
+{% if staff and dr.has_mcqs %}
 <form method="post" action="/ai-draft/{{dr.pk}}/action/" class="inline-actions">{% csrf_token %}
 <select name="batch" required><option value="">Pick batch…</option>{% for b in batches %}<option value="{{b.pk}}">{{b}}</option>{% endfor %}</select>
 <input name="topic" placeholder="Topic name (e.g. Electricity)" required>
 <button name="op" value="import_mcqs">＋ Add MCQs to Practice</button>
 </form>
 {% endif %}
-<form method="post" action="/ai-draft/{{dr.pk}}/action/" class="inline-actions">{% csrf_token %}<button name="op" value="delete" class="btn-danger btn-sm">Delete draft</button></form>
+{% if staff %}<form method="post" action="/ai-draft/{{dr.pk}}/action/" class="inline-actions">{% csrf_token %}<button name="op" value="delete" class="btn-danger btn-sm">Delete draft</button></form>{% endif %}
 </details>
 </div>
 {% endfor %}
@@ -117,6 +124,7 @@
 {% if roster %}<div class="actions mark-bar"><button type="button" class="btn-sm btn-outline-app" data-mark-all="yes">Mark all Present</button><button type="button" class="btn-sm btn-outline-app" data-mark-all="no">Mark all Absent</button></div>{% endif %}
 <form method="post" id="attendance-form">{% csrf_token %}{% for s in roster %}<div class="line"><div><b>{{s}}</b>{% if owner and s.mark == False %} <span class="badge badge-bad">Absent</span>{% endif %}</div><div><label><input type="radio" required name="{{s.pk}}" value="yes" {% if s.mark == True %}checked{% endif %}> Present</label> <label><input type="radio" name="{{s.pk}}" value="no" {% if s.mark == False %}checked{% endif %}> Absent</label></div></div>{% empty %}No students enrolled on this date.{% endfor %}{% if roster %}<button>Save attendance</button>{% endif %}</form>
 {% if owner and roster %}<details class="sub-details"><summary>Send absent alert to parent (requires opt-in consent)</summary>
+<form method="post" action="/billing/action/" class="inline-actions">{% csrf_token %}<input type="hidden" name="day" value="{{day|date:'Y-m-d'}}"><input type="hidden" name="batch" value="{{batch.pk}}"><select name="channel"><option>SMS</option><option>WhatsApp</option></select><label><input type="checkbox" name="agree" value="yes" required> Send to all opted-in absent students</label><button name="op" value="bulk_absent_alert" class="btn-sm">Alert all absent</button></form>
 {% for s in roster %}{% if s.mark == False %}<form method="post" action="/billing/action/" class="inline-actions">{% csrf_token %}<input type="hidden" name="student" value="{{s.pk}}"><input type="hidden" name="day" value="{{day|date:'Y-m-d'}}"><input type="hidden" name="agree" value="yes"><span>{{s}}</span><select name="channel"><option>SMS</option><option>WhatsApp</option></select><button name="op" value="absent_alert" class="btn-sm">Send alert</button></form>{% endif %}{% endfor %}
 </details>{% endif %}
 </article>{% endif %}

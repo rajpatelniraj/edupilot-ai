@@ -558,3 +558,85 @@ class CoreCoachingFeatureTests(TestCase):
         )
         fp = self.client.get("/app/Fees/?pay_page=2")
         self.assertContains(fp, "pay_page=1")
+
+    @patch.dict(os.environ, {"OPENAI_API_KEY": ""})
+    @patch("requests.post")
+    def test_sprint3_notice_scoping_doubt_history_instant_mcq_and_bulk_absent(self, send):
+        # 1. Teacher notice scoping
+        other_batch = Batch.objects.create(org=self.org, name="NEET-Only", schedule="4 PM")
+        Announcement.objects.create(
+            org=self.org, batch=other_batch, title="Secret NEET Notice", body="X", by=self.owner
+        )
+        Announcement.objects.create(
+            org=self.org, batch=None, title="All Batch Notice", body="Y", by=self.owner
+        )
+        tu, _ = self._teacher_user()
+        self.client.force_login(tu)
+        cl = self.client.get("/app/Classroom/")
+        self.assertContains(cl, "All Batch Notice")
+        self.assertNotContains(cl, "Secret NEET Notice")
+
+        # 2. Instant MCQ import button inside freshly generated card
+        gen = self.client.post(
+            "/app/AI%20Studio/",
+            dict(
+                task="Draft 5 MCQs with answers",
+                language="English",
+                batch=self.batch.pk,
+                topic=(
+                    "Electric current flows through wires. Voltage drives charge across circuits. "
+                    "Resistance opposes electric flow. Power equals voltage times current."
+                ),
+            ),
+        )
+        self.assertContains(gen, "Add MCQs to Practice")
+
+        # 3. Student doubt history saved & isolated from staff drafts
+        su = self._student_user()
+        self.client.force_login(su)
+        self.client.post(
+            "/app/AI%20Studio/",
+            dict(task="Explain a doubt", language="Hindi", topic="What is Ohm's law?"),
+        )
+        hist = self.client.get("/app/AI%20Studio/")
+        self.assertContains(hist, "Your recent doubts")
+        self.assertContains(hist, "What is Ohm")
+        self.assertNotContains(hist, "Draft 5 MCQs")
+
+        # 4. Bulk absent alerts + delivery log on Billing
+        from .models import Attendance
+
+        send.return_value.status_code = 201
+        send.return_value.json.return_value = {"sid": "SMABS1"}
+        today = tz.localdate()
+        Attendance.objects.create(student=self.student, day=today, present=False)
+        Consent.objects.create(
+            student=self.student,
+            channel="SMS",
+            allowed=True,
+            actor=self.owner,
+            phone=self.student.phone,
+        )
+        self.client.force_login(self.owner)
+        with patch.dict(
+            os.environ,
+            {
+                "TWILIO_ACCOUNT_SID": "AC" + "c" * 32,
+                "TWILIO_AUTH_TOKEN": "tok",
+                "TWILIO_SMS_FROM": "+15551234",
+                "TWILIO_SMS_BODY": "Reminder",
+            },
+        ):
+            res = self.client.post(
+                "/billing/action/",
+                dict(
+                    op="bulk_absent_alert",
+                    batch=self.batch.pk,
+                    day=today.isoformat(),
+                    channel="SMS",
+                    agree="yes",
+                ),
+                follow=True,
+            )
+            self.assertContains(res, "1 sent, 0 skipped")
+        self.assertContains(self.client.get("/app/Billing/"), "Recent reminder deliveries")

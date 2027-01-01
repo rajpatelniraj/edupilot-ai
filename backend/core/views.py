@@ -262,9 +262,9 @@ def sitemap(r):
     return HttpResponse(xml, content_type="application/xml")
 
 
-def _announcements_for(org, batches, staff):
+def _announcements_for(org, batches, owner):
     qs = Announcement.objects.filter(org=org).select_related("batch")
-    if not staff:
+    if not owner:
         qs = qs.filter(Q(batch__isnull=True) | Q(batch__in=batches))
     return qs
 
@@ -627,18 +627,23 @@ def desk(r, page="Overview", pk=None):
                         )
                 if output:
                     ctx["output"] = output
-                    if staff:
-                        draft = AIDraft.objects.create(
-                            org=org,
-                            batch=d.get("batch"),
-                            by=r.user,
-                            task=d["task"],
-                            language=d["language"],
-                            source_text=d["topic"][:4000],
-                            output=output[:10000],
-                            status="done",
-                        )
-                        ctx["current_draft"] = draft
+                    draft_batch = d.get("batch") if staff else m.child.batch
+                    draft = AIDraft.objects.create(
+                        org=org,
+                        batch=draft_batch,
+                        by=r.user,
+                        task=d["task"],
+                        language=d["language"],
+                        source_text=d["topic"][:4000],
+                        output=output[:10000],
+                        status="done",
+                    )
+                    draft.has_mcqs = (
+                        staff
+                        and draft.task.startswith("Draft")
+                        and bool(operations.parse_mcqs(draft.output))
+                    )
+                    ctx["current_draft"] = draft
         if staff:
             drafts_qs = AIDraft.objects.filter(org=org).select_related("batch", "by")
             if not owner:
@@ -648,6 +653,10 @@ def desk(r, page="Overview", pk=None):
                 dr.has_mcqs = dr.task.startswith("Draft") and bool(
                     operations.parse_mcqs(dr.output)
                 )
+        elif m.role == "Student":
+            ctx["ai_drafts"] = list(
+                AIDraft.objects.filter(org=org, by=r.user).order_by("-pk")[:15]
+            )
 
     if page == "Overview":
         days = []
@@ -669,7 +678,7 @@ def desk(r, page="Overview", pk=None):
             present=attendance.filter(day=today, present=True).count(),
             count=students.count(),
             recent=students.order_by("-pk")[:5],
-            notices=_announcements_for(org, batches, staff)[:4],
+            notices=_announcements_for(org, batches, owner)[:4],
         )
 
     if page in ("Overview", "Fees") and "Fees" in nav:
@@ -771,7 +780,7 @@ def desk(r, page="Overview", pk=None):
         ctx["lessons"] = l_page
         ctx["page_obj"] = l_page
         ctx["page_qs"] = l_qs
-        ctx["announcements"] = _announcements_for(org, batches, staff)[:15]
+        ctx["announcements"] = _announcements_for(org, batches, owner)[:15]
         ctx["assignments"] = asg_page
         ctx["asg_page_obj"] = asg_page
         ctx["asg_page_qs"] = asg_qs
