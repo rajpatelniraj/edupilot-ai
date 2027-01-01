@@ -177,6 +177,7 @@ def home(r):
             "signup_open": not settings.PROD or os.getenv("ALLOW_SIGNUP") == "1",
             "plans": gateway.PLANS.items(),
             "canonical_url": site_url + "/",
+            "site_origin": site_url,
             "support_email": settings.SUPPORT_EMAIL,
         },
     )

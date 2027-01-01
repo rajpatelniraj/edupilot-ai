@@ -150,6 +150,9 @@ class CampusTests(TestCase):
         self.assertContains(landing, "Built for Indian coaching institutes")
         self.assertContains(landing, "Professional")
         self.assertContains(landing, "/join/")
+        self.assertContains(landing, "og-cover.jpg")
+        self.assertContains(landing, "tour/overview.png")
+        self.assertContains(landing, "lp-lang-toggle")
         with patch.dict(os.environ, {"ALLOW_SIGNUP": "0"}):
             with self.settings(PROD=True):
                 closed = anon.get("/")

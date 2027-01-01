@@ -106,6 +106,31 @@ body.dark .lp-page {
   background: rgba(255, 255, 255, 0.18);
 }
 
+.lp-header .lp-lang-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.09);
+  color: #effaf5;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lp-header .lp-lang-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  filter: none;
+}
+
+.lp-hero h1 span.lp-hero-accent {
+  color: var(--lp-accent);
+}
+
 .lp-nav-row {
   display: flex;
   align-items: center;
@@ -370,7 +395,7 @@ body.dark .lp-page {
 }
 
 .lp-hero h1 span {
-  color: var(--lp-accent);
+  color: inherit;
 }
 
 .lp-page p.lp-hero-lead {
@@ -1418,5 +1443,117 @@ body.dark .lp-page {
 
   .lp-contact-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Interactive Product Tour */
+.lp-tour-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: var(--lp-card);
+  border: 1px solid var(--lp-line);
+  padding: 6px;
+  border-radius: 14px;
+  margin-bottom: 24px;
+}
+
+.lp-tour-tab {
+  background: transparent;
+  color: var(--lp-mute);
+  border: none;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.lp-tour-tab:hover {
+  color: var(--lp-ink);
+  background: var(--lp-alt);
+  filter: none;
+}
+
+.lp-tour-tab.is-active {
+  background: #11352a;
+  color: var(--lp-accent);
+}
+
+.lp-tour-panel {
+  display: grid;
+  gap: 20px;
+}
+
+.lp-tour-panel[hidden] {
+  display: none;
+}
+
+.lp-tour-frame {
+  background: var(--lp-card);
+  border: 1px solid var(--lp-line);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: var(--lp-shadow);
+}
+
+.lp-tour-frame-compact {
+  max-width: 640px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.lp-tour-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px;
+  background: #0d2b25;
+  color: #cfe4dc;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.lp-tour-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #ffffff;
+}
+
+.lp-tour-caption {
+  background: var(--lp-card);
+  border: 1px solid var(--lp-line);
+  border-radius: 16px;
+  padding: 20px 24px;
+}
+
+.lp-tour-caption h3 {
+  font-size: 20px;
+  margin-bottom: 6px;
+}
+
+.lp-page p.lp-tour-caption-p,
+.lp-page .lp-tour-caption p {
+  font-size: 14.5px;
+  margin: 0;
+}
+
+.lp-page p.lp-tour-note {
+  margin: 16px 0 0;
+  font-size: 13px;
+}
+
+@media (max-width: 780px) {
+  .lp-tour-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: 100%;
+  }
+
+  .lp-header .lp-lang-btn {
+    padding: 0 9px;
+    font-size: 12px;
   }
 }
