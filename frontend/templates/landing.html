@@ -1,0 +1,514 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}EduPilot AI · Smart Workspace for Coaching Institutes{% endblock %}
+{% block head %}
+<meta name="description" content="Manage batches, admissions, daily attendance, fees, printable receipts, classroom notes, MCQ practice, WhatsApp reminders, and bilingual AI study tools in one workspace.">
+<link rel="canonical" href="{{canonical_url}}">
+<meta property="og:title" content="EduPilot AI · Smart Workspace for Coaching Institutes">
+<meta property="og:description" content="Replace scattered registers with one portal for Owners, Teachers, Students, and Parents — attendance, fees, receipts, MCQs, and bilingual AI study tools.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{canonical_url}}">
+<link rel="stylesheet" href="{% static 'landing.css' %}">
+<script defer src="{% static 'landing.js' %}"></script>
+{% endblock %}
+{% block body %}
+<div class="lp-page">
+  <header class="lp-header" id="lp-top">
+    <div class="lp-container lp-nav-row">
+      <a class="lp-brand" href="/">
+        <img src="{% static 'icon.svg' %}" alt="EduPilot AI" width="36" height="36">
+        <span>EduPilot <span class="lp-ai-pill">AI</span></span>
+      </a>
+      <nav class="lp-nav" id="lp-nav" aria-label="Primary navigation">
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
+        <a href="#roles">Roles</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="lp-nav-actions">
+        <button id="theme" class="lp-icon-btn" type="button" aria-label="Toggle dark mode" title="Toggle theme">◐</button>
+        <a class="lp-btn lp-btn-ghost lp-hide-sm" href="/login/">Sign in</a>
+        {% if signup_open %}
+        <a class="lp-btn lp-btn-accent" href="/join/">Start free trial</a>
+        {% else %}
+        <a class="lp-btn lp-btn-accent" href="/login/">Open workspace</a>
+        {% endif %}
+        <button id="lp-menu-btn" class="lp-icon-btn lp-menu-btn" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="lp-drawer">☰</button>
+      </div>
+    </div>
+    <div class="lp-drawer" id="lp-drawer" hidden>
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#roles">Roles</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+      <div class="lp-drawer-cta">
+        <a class="lp-btn lp-btn-ghost" href="/login/">Sign in</a>
+        {% if signup_open %}
+        <a class="lp-btn lp-btn-accent" href="/join/">Start free trial →</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="lp-hero">
+      <div class="lp-hero-bg" aria-hidden="true"></div>
+      <div class="lp-container lp-hero-grid">
+        <div class="lp-hero-copy">
+          <div class="lp-eyebrow">
+            <span class="lp-dot"></span>
+            Built for Indian coaching institutes
+          </div>
+          <h1>Manage batches, fees, attendance &amp; <span>AI study prep</span> in one workspace.</h1>
+          <p class="lp-hero-lead">
+            EduPilot AI replaces scattered registers, spreadsheets, and fee notebooks with one calm portal connecting Owners, Teachers, Students, and Parents — complete with printable receipts and English / हिन्दी study tools.
+          </p>
+          <div class="lp-hero-actions">
+            {% if signup_open %}
+            <a class="lp-btn lp-btn-accent lp-btn-lg" href="/join/">Create your institute →</a>
+            {% else %}
+            <a class="lp-btn lp-btn-accent lp-btn-lg" href="/login/">Sign in to workspace →</a>
+            {% endif %}
+            <a class="lp-btn lp-btn-outline-light lp-btn-lg" href="#features">Explore features</a>
+          </div>
+          <div class="lp-hero-trust">
+            <span>✓ 30-student free trial</span>
+            <span>✓ Zero setup scripts</span>
+            <span>✓ English &amp; हिन्दी AI Studio</span>
+            <span>✓ Mobile PWA ready</span>
+          </div>
+        </div>
+
+        <div class="lp-preview-wrap" aria-label="Sample EduPilot AI dashboard preview">
+          <div class="lp-preview">
+            <div class="lp-preview-bar">
+              <div class="lp-win-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+              <span class="lp-preview-title">Apex Coaching · Owner Portal</span>
+              <span class="lp-preview-badge">Sample Preview</span>
+            </div>
+            <div class="lp-preview-body">
+              <div class="lp-preview-side" aria-hidden="true">
+                <div class="lp-side-item lp-side-active">Overview</div>
+                <div class="lp-side-item">Students</div>
+                <div class="lp-side-item">Batches</div>
+                <div class="lp-side-item">Attendance</div>
+                <div class="lp-side-item">Fees</div>
+                <div class="lp-side-item">Classroom</div>
+                <div class="lp-side-item">Practice</div>
+                <div class="lp-side-item">AI Studio</div>
+              </div>
+              <div class="lp-preview-main">
+                <div class="lp-kpi-grid">
+                  <div class="lp-kpi">
+                    <span class="lp-kpi-label">Students</span>
+                    <strong>128</strong>
+                    <span class="lp-kpi-sub">6 active batches</span>
+                  </div>
+                  <div class="lp-kpi">
+                    <span class="lp-kpi-label">Present today</span>
+                    <strong>116 / 128</strong>
+                    <span class="lp-kpi-sub lp-up">91% attendance</span>
+                  </div>
+                  <div class="lp-kpi">
+                    <span class="lp-kpi-label">Collected</span>
+                    <strong>₹3.4L</strong>
+                    <span class="lp-kpi-sub">All time</span>
+                  </div>
+                  <div class="lp-kpi">
+                    <span class="lp-kpi-label">Outstanding</span>
+                    <strong>₹42k</strong>
+                    <span class="lp-kpi-sub">Balance due</span>
+                  </div>
+                </div>
+                <div class="lp-mini-chart-card">
+                  <div class="lp-mini-head">
+                    <span>7-day attendance trend</span>
+                    <span class="lp-chip">Live % marked</span>
+                  </div>
+                  <div class="lp-bars" aria-hidden="true">
+                    <div class="lp-bar-col"><span class="lp-bar lp-h84"></span><small>M</small></div>
+                    <div class="lp-bar-col"><span class="lp-bar lp-h92"></span><small>T</small></div>
+                    <div class="lp-bar-col"><span class="lp-bar lp-h78"></span><small>W</small></div>
+                    <div class="lp-bar-col"><span class="lp-bar lp-h88"></span><small>T</small></div>
+                    <div class="lp-bar-col"><span class="lp-bar lp-h95"></span><small>F</small></div>
+                    <div class="lp-bar-col"><span class="lp-bar lp-h82"></span><small>S</small></div>
+                    <div class="lp-bar-col"><span class="lp-bar lp-h91 lp-bar-today"></span><small>Today</small></div>
+                  </div>
+                </div>
+                <div class="lp-mini-foot">
+                  <span class="lp-mini-pill">✦ AI Studio · Draft 5 MCQs (हिन्दी / EN)</span>
+                  <span class="lp-mini-pill lp-mini-pill-green">Receipt #1042 · ₹5,000 ✓</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="lp-float-card lp-float-top">
+            <span class="lp-float-icon">₹</span>
+            <div>
+              <strong>Receipt generated</strong>
+              <span>Cash, UPI, Bank or Razorpay</span>
+            </div>
+          </div>
+          <div class="lp-float-card lp-float-bottom">
+            <span class="lp-float-icon">✦</span>
+            <div>
+              <strong>Works even offline</strong>
+              <span>Local summaries, MCQs &amp; 7-day plans</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="lp-strip">
+      <div class="lp-container lp-strip-grid">
+        <div><strong>Multi-Tenant</strong><span>Each institute’s data stays strictly isolated</span></div>
+        <div><strong>4 Built-In Roles</strong><span>Owner, Teacher, Student &amp; Parent views</span></div>
+        <div><strong>Hindi &amp; English</strong><span>Bilingual AI Studio &amp; study planning</span></div>
+        <div><strong>UPI / Razorpay Ready</strong><span>Printable receipts &amp; CSV fee ledger</span></div>
+      </div>
+    </section>
+
+    <section class="lp-sec" id="how">
+      <div class="lp-container">
+        <div class="lp-sec-head">
+          <span class="lp-kicker">How it works</span>
+          <h2>Up and running in minutes — no tech team required</h2>
+          <p>Register your coaching institute, organize your batches, and invite teachers, students, and parents into one clean workflow.</p>
+        </div>
+        <div class="lp-steps">
+          <div class="lp-step">
+            <span class="lp-step-num">01</span>
+            <h3>Create your institute</h3>
+            <p>Sign up once as the Owner to launch a dedicated, private workspace with a 30-student free trial.</p>
+          </div>
+          <div class="lp-step">
+            <span class="lp-step-num">02</span>
+            <h3>Add batches &amp; accounts</h3>
+            <p>Define schedules, assign teachers, admit students with mobile validation, and link Parent &amp; Student logins.</p>
+          </div>
+          <div class="lp-step">
+            <span class="lp-step-num">03</span>
+            <h3>Run daily classes &amp; fees</h3>
+            <p>Mark attendance, record Cash/UPI/Bank or Razorpay fees, print PDF receipts, and publish notes &amp; MCQs.</p>
+          </div>
+          <div class="lp-step">
+            <span class="lp-step-num">04</span>
+            <h3>Accelerate prep with AI</h3>
+            <p>Turn class notes into revision summaries, fill-in-the-blank MCQs, and 7-day study plans in English or हिन्दी.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="lp-sec lp-sec-alt" id="features">
+      <div class="lp-container">
+        <div class="lp-sec-head">
+          <span class="lp-kicker">Core Features</span>
+          <h2>Everything your coaching institute runs every day</h2>
+          <p>Every feature below is built directly into EduPilot AI today — lightweight, fast on mobile, and secure by default.</p>
+        </div>
+        <div class="lp-bento">
+          <div class="lp-card lp-card-wide">
+            <div class="lp-icon-box">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 10h18 M7 15h3"/></svg>
+            </div>
+            <h3>Fees, Printable Receipts &amp; CSV Ledger</h3>
+            <p>Track total course fees, collected payments, and live outstanding balances per student. Record Cash, UPI, or Bank entries with duplicate-token protection and overpayment locks — or connect your institute’s Razorpay account for verified online payment links. Generate clean Print / Save-as-PDF receipts and export the full ledger as CSV in one click.</p>
+            <div class="lp-tags">
+              <span>Duplicate protection</span>
+              <span>Overpayment guard</span>
+              <span>IST receipts</span>
+              <span>CSV export</span>
+            </div>
+          </div>
+
+          <div class="lp-card">
+            <div class="lp-icon-box lp-icon-accent">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3Q10 12 2 13q8 1 8 9 1-8 9-9-8-1-9-10 M19 2v6 M16 5h6"/></svg>
+            </div>
+            <h3>Bilingual AI Studio (EN / हिन्दी)</h3>
+            <p>Summarize notes, draft 5 MCQs with answers, or generate a 7-day study plan locally without any API key. Connect OpenAI to unlock full doubt explanations.</p>
+            <div class="lp-tags">
+              <span>Offline mode</span>
+              <span>English &amp; हिन्दी</span>
+            </div>
+          </div>
+
+          <div class="lp-card">
+            <div class="lp-icon-box">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v17H4z M8 2v4 M16 2v4 M4 9h16 M8 14l3 3 5-5"/></svg>
+            </div>
+            <h3>Fast Attendance &amp; 7-Day Trends</h3>
+            <p>Pick a batch and date, mark Present or Absent in seconds, and monitor 7-day attendance trends on the dashboard. Future dates are automatically blocked.</p>
+          </div>
+
+          <div class="lp-card">
+            <div class="lp-icon-box">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg>
+            </div>
+            <h3>Batches, Admissions &amp; Seat Limits</h3>
+            <p>Organize students into scheduled batches with teacher assignments, 10-digit Indian mobile validation, instant name search, and automatic plan capacity checks.</p>
+          </div>
+
+          <div class="lp-card">
+            <div class="lp-icon-box">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L17 3l4 4L9 19z M14 6l4 4"/></svg>
+            </div>
+            <h3>Classroom Notes &amp; MCQ Practice</h3>
+            <p>Publish batch-specific text notes and 4-option MCQs. Students attempt each question once, get instant feedback, and everyone tracks weakest-first topic accuracy.</p>
+          </div>
+
+          <div class="lp-card lp-card-wide">
+            <div class="lp-icon-box">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <h3>Consent-First SMS &amp; WhatsApp Fee Reminders</h3>
+            <p>Record explicit opt-in or revocation tied to each student’s phone number before sending reminders. Built-in 24-hour anti-spam limits, duplicate tokens, and an activity audit log keep institute communication clean and compliant when Twilio is connected.</p>
+            <div class="lp-tags">
+              <span>Explicit opt-in log</span>
+              <span>24h rate limit</span>
+              <span>Activity audit trail</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="lp-sec" id="roles">
+      <div class="lp-container">
+        <div class="lp-sec-head">
+          <span class="lp-kicker">Role-Based Portals</span>
+          <h2>One installation, four focused experiences</h2>
+          <p>Every login sees strictly what belongs to their role and batch — preventing accidental edits and keeping student data private.</p>
+        </div>
+
+        <div class="lp-role-tabs" role="tablist" aria-label="User roles">
+          <button type="button" class="lp-role-tab is-active" role="tab" aria-selected="true" aria-controls="panel-owner" id="tab-owner" data-role="owner">Owner</button>
+          <button type="button" class="lp-role-tab" role="tab" aria-selected="false" aria-controls="panel-teacher" id="tab-teacher" data-role="teacher">Teacher</button>
+          <button type="button" class="lp-role-tab" role="tab" aria-selected="false" aria-controls="panel-student" id="tab-student" data-role="student">Student</button>
+          <button type="button" class="lp-role-tab" role="tab" aria-selected="false" aria-controls="panel-parent" id="tab-parent" data-role="parent">Parent</button>
+        </div>
+
+        <div class="lp-role-panels">
+          <div class="lp-role-panel is-active" id="panel-owner" role="tabpanel" aria-labelledby="tab-owner">
+            <div class="lp-role-copy">
+              <span class="lp-kicker">Full Control</span>
+              <h3>Institute Owner Dashboard</h3>
+              <p>Complete command over admissions, fees, staff accounts, billing plans, consent logs, and CSV exports — scoped exclusively to your institute.</p>
+              <ul class="lp-check-list">
+                <li>Create Teacher, Student &amp; Parent logins</li>
+                <li>Manage batches, schedules &amp; student admissions</li>
+                <li>Record Cash/UPI/Bank payments &amp; print receipts</li>
+                <li>Export payment ledger CSV &amp; send fee reminders</li>
+                <li>Access AI Studio &amp; institute subscription billing</li>
+              </ul>
+            </div>
+            <div class="lp-role-mock">
+              <div class="lp-mock-title">Owner navigation</div>
+              <div class="lp-mock-chips">
+                <span>Overview</span><span>Students</span><span>Batches</span><span>Attendance</span><span>Fees</span><span>Billing</span><span>Classroom</span><span>Practice</span><span>Accounts</span><span>AI Studio</span>
+              </div>
+              <div class="lp-mock-note">Sees all batches, all students, full financial totals &amp; recent activity audit log.</div>
+            </div>
+          </div>
+
+          <div class="lp-role-panel" id="panel-teacher" role="tabpanel" aria-labelledby="tab-teacher" hidden>
+            <div class="lp-role-copy">
+              <span class="lp-kicker">Classroom Focus</span>
+              <h3>Teacher Portal</h3>
+              <p>Clean teaching tools limited strictly to assigned batches — no distractions and zero exposure to institute billing or fee records.</p>
+              <ul class="lp-check-list">
+                <li>View roster &amp; schedules for assigned batches only</li>
+                <li>Mark &amp; correct daily student attendance</li>
+                <li>Publish classroom lesson notes</li>
+                <li>Create 4-option MCQs &amp; inspect accuracy stats</li>
+                <li>Draft summaries, MCQs &amp; study plans in AI Studio</li>
+              </ul>
+            </div>
+            <div class="lp-role-mock">
+              <div class="lp-mock-title">Teacher navigation</div>
+              <div class="lp-mock-chips">
+                <span>Overview</span><span>Students</span><span>Batches</span><span>Attendance</span><span>Classroom</span><span>Practice</span><span>AI Studio</span>
+              </div>
+              <div class="lp-mock-note">Automatically restricted from Fees, Billing, CSV Exports &amp; Accounts.</div>
+            </div>
+          </div>
+
+          <div class="lp-role-panel" id="panel-student" role="tabpanel" aria-labelledby="tab-student" hidden>
+            <div class="lp-role-copy">
+              <span class="lp-kicker">Focused Learning</span>
+              <h3>Student Portal</h3>
+              <p>A distraction-free mobile-friendly portal where learners track their attendance, read batch notes, attempt MCQs, and check receipts.</p>
+              <ul class="lp-check-list">
+                <li>Personal attendance history &amp; 7-day percentage</li>
+                <li>Access published notes for enrolled batch</li>
+                <li>Attempt MCQs once with instant answer feedback</li>
+                <li>Track topic-wise accuracy (weakest first)</li>
+                <li>View fees paid, balance due &amp; download receipts</li>
+              </ul>
+            </div>
+            <div class="lp-role-mock">
+              <div class="lp-mock-title">Student navigation</div>
+              <div class="lp-mock-chips">
+                <span>Overview</span><span>Attendance</span><span>Fees</span><span>Billing</span><span>Classroom</span><span>Practice</span>
+              </div>
+              <div class="lp-mock-note">Strictly scoped to the student’s own profile, batch lessons &amp; payment receipts.</div>
+            </div>
+          </div>
+
+          <div class="lp-role-panel" id="panel-parent" role="tabpanel" aria-labelledby="tab-parent" hidden>
+            <div class="lp-role-copy">
+              <span class="lp-kicker">Complete Transparency</span>
+              <h3>Parent Portal</h3>
+              <p>Keep families informed without manual WhatsApp calls — parents see live attendance, classroom notes, MCQ results, and fee receipts for their linked child.</p>
+              <ul class="lp-check-list">
+                <li>Check child’s daily attendance &amp; recent marks</li>
+                <li>Monitor topic accuracy &amp; practice status (read-only)</li>
+                <li>Review batch lesson notes published by teachers</li>
+                <li>Inspect paid fees, remaining balance &amp; receipts</li>
+                <li>Pay remaining balance online via Razorpay when enabled</li>
+              </ul>
+            </div>
+            <div class="lp-role-mock">
+              <div class="lp-mock-title">Parent navigation</div>
+              <div class="lp-mock-chips">
+                <span>Overview</span><span>Attendance</span><span>Fees</span><span>Billing</span><span>Classroom</span><span>Practice</span>
+              </div>
+              <div class="lp-mock-note">Read-only on practice quizzes — cannot submit answers on the student’s behalf.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="lp-sec lp-sec-alt" id="pricing">
+      <div class="lp-container">
+        <div class="lp-sec-head">
+          <span class="lp-kicker">Simple Pricing</span>
+          <h2>Start free, scale as your admissions grow</h2>
+          <p>Monthly plans in Indian Rupees (₹). Existing records always stay accessible even if a subscription lapses.</p>
+        </div>
+        <div class="lp-pricing">
+          <div class="lp-plan">
+            <span class="lp-plan-name">Free Trial</span>
+            <div class="lp-price">₹0<span>/forever up to limit</span></div>
+            <p class="lp-plan-sub">Up to <strong>30 students</strong></p>
+            <ul class="lp-check-list">
+              <li>All core ERP modules</li>
+              <li>4 roles &amp; printable receipts</li>
+              <li>Local AI Studio study tools</li>
+              <li>No payment card required</li>
+            </ul>
+            {% if signup_open %}
+            <a class="lp-btn lp-btn-outline" href="/join/">Start free trial</a>
+            {% else %}
+            <a class="lp-btn lp-btn-outline" href="/login/">Sign in</a>
+            {% endif %}
+          </div>
+
+          {% for name, price in plans %}
+          <div class="lp-plan {% if name == 'Professional' %}lp-plan-featured{% endif %}">
+            {% if name == 'Professional' %}<span class="lp-plan-badge">Most Popular</span>{% endif %}
+            <span class="lp-plan-name">{{name}}</span>
+            <div class="lp-price">₹{{price.0}}<span>/month</span></div>
+            <p class="lp-plan-sub">Up to <strong>{{price.1}} students</strong></p>
+            <ul class="lp-check-list">
+              <li>Full multi-role workspace</li>
+              <li>Attendance, fees &amp; CSV export</li>
+              <li>Classroom notes &amp; MCQ tracking</li>
+              <li>Razorpay &amp; Twilio ready</li>
+            </ul>
+            {% if signup_open %}
+            <a class="lp-btn {% if name == 'Professional' %}lp-btn-accent{% else %}lp-btn-outline{% endif %}" href="/join/">Get started</a>
+            {% else %}
+            <a class="lp-btn {% if name == 'Professional' %}lp-btn-accent{% else %}lp-btn-outline{% endif %}" href="/login/">Sign in</a>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        <p class="lp-pricing-note">Note: Online subscription checkout activates when platform Razorpay credentials are configured. Course fee recording, attendance, notes, MCQs, and local study tools work without external keys.</p>
+      </div>
+    </section>
+
+    <section class="lp-sec" id="faq">
+      <div class="lp-container lp-faq-wrap">
+        <div class="lp-sec-head">
+          <span class="lp-kicker">FAQ</span>
+          <h2>Common questions before you start</h2>
+        </div>
+        <div class="lp-faq-list">
+          <details class="lp-faq-item" open>
+            <summary>Do I need OpenAI, Razorpay, or Twilio API keys to use EduPilot AI?</summary>
+            <p>No. Admissions, batches, attendance, manual fees (Cash/UPI/Bank), printable receipts, CSV exports, classroom notes, MCQs, and local AI Studio study tools (notes summary, 5 fill-in-the-blank MCQs, and 7-day plan) all work out of the box without any paid keys.</p>
+          </details>
+          <details class="lp-faq-item">
+            <summary>Is my coaching institute’s data kept separate from other institutes?</summary>
+            <p>Yes. Every query across students, batches, attendance, payments, receipts, notes, questions, and exports is strictly scoped to your institute ID and the logged-in user’s role.</p>
+          </details>
+          <details class="lp-faq-item">
+            <summary>Can Parents and Students have separate logins?</summary>
+            <p>Yes. Institute Owners create separate Student and Parent accounts under Accounts and link them to the right learner. Parents get read-only practice visibility, while Students can submit each MCQ once.</p>
+          </details>
+          <details class="lp-faq-item">
+            <summary>Does it work on mobile phones and dark mode?</summary>
+            <p>Yes. EduPilot AI has a responsive mobile layout with a slide-out menu, a built-in Light / Dark theme toggle, and a web manifest so it behaves like a lightweight PWA.</p>
+          </details>
+          <details class="lp-faq-item">
+            <summary>What happens if we reach the 30-student Trial limit?</summary>
+            <p>New admissions are paused once the active plan’s seat limit is reached, while all existing students, attendance, notes, receipts, and exports remain fully accessible. Upgrade from the Billing page when ready.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="lp-cta-sec">
+      <div class="lp-container">
+        <div class="lp-cta-card">
+          <div>
+            <span class="lp-kicker lp-kicker-light">Ready to launch?</span>
+            <h2>Bring your coaching institute onto EduPilot AI today.</h2>
+            <p>Set up your first batch, admit students, mark attendance, and generate clean receipts in minutes.</p>
+          </div>
+          <div class="lp-cta-actions">
+            {% if signup_open %}
+            <a class="lp-btn lp-btn-accent lp-btn-lg" href="/join/">Register your institute →</a>
+            {% endif %}
+            <a class="lp-btn lp-btn-outline-light lp-btn-lg" href="/login/">Sign in</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="lp-footer">
+    <div class="lp-container lp-footer-row">
+      <div>
+        <a class="lp-brand lp-brand-foot" href="/">
+          <img src="{% static 'icon.svg' %}" alt="EduPilot AI" width="30" height="30">
+          <span>EduPilot <span class="lp-ai-pill">AI</span></span>
+        </a>
+        <p class="lp-foot-sub">Calm, multi-tenant operating system for modern coaching institutes.</p>
+      </div>
+      <div class="lp-foot-links">
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
+        <a href="#roles">Roles</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/terms/">Terms</a>
+        <a href="/refund-policy/">Refunds</a>
+        <a href="/contact/">Contact</a>
+        <a href="/login/">Sign in</a>
+        {% if signup_open %}<a href="/join/">Register</a>{% endif %}
+      </div>
+    </div>
+    <div class="lp-container lp-foot-bottom">
+      <span>© {% now "Y" %} EduPilot AI</span>
+      <span>Self-hosted · English &amp; हिन्दी · INR ₹</span>
+    </div>
+  </footer>
+</div>
+{% endblock %}

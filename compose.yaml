@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: campus
+      POSTGRES_USER: campus
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set a random hex password}
+    volumes:
+      - pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U campus"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  web:
+    build: .
+    env_file: backend/.env
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PRODUCTION: "1"
+      SECRET_KEY: ${SECRET_KEY:?required}
+      HOSTS: ${HOSTS:?required}
+      DATABASE_URL: postgres://campus:${DB_PASSWORD}@db:5432/campus
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-gpt-4o-mini}
+    ports:
+      - "127.0.0.1:8000:8000"
+volumes:
+  pg:

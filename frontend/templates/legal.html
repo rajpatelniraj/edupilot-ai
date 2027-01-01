@@ -1,0 +1,140 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}{{title}} · EduPilot AI{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{% static 'landing.css' %}">
+<script defer src="{% static 'landing.js' %}"></script>
+{% endblock %}
+{% block body %}
+<div class="lp-page">
+  <header class="lp-header" id="lp-top">
+    <div class="lp-container lp-nav-row">
+      <a class="lp-brand" href="/">
+        <img src="{% static 'icon.svg' %}" alt="EduPilot AI" width="36" height="36">
+        <span>EduPilot <span class="lp-ai-pill">AI</span></span>
+      </a>
+      <nav class="lp-nav" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/terms/">Terms</a>
+        <a href="/refund-policy/">Refunds</a>
+        <a href="/contact/">Contact</a>
+      </nav>
+      <div class="lp-nav-actions">
+        <button id="theme" class="lp-icon-btn" type="button" aria-label="Toggle dark mode" title="Toggle theme">◐</button>
+        <a class="lp-btn lp-btn-ghost lp-hide-sm" href="/login/">Sign in</a>
+        {% if signup_open %}
+        <a class="lp-btn lp-btn-accent" href="/join/">Start free trial</a>
+        {% else %}
+        <a class="lp-btn lp-btn-accent" href="/login/">Open workspace</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="lp-legal-main">
+    <div class="lp-container lp-legal-wrap">
+      <a class="lp-legal-back" href="/">← Back to home</a>
+      <div class="lp-legal-card">
+        <span class="lp-kicker">Policy &amp; Support</span>
+        <h1>{{title}}</h1>
+        <p class="lp-legal-meta">{{business_name}} · Last updated {% now "F Y" %}</p>
+
+        {% if slug == "privacy" %}
+        <h2>1. Information We Store</h2>
+        <p>When an institute registers on {{business_name}}, we store account credentials (passwords are securely hashed), institute details, batch schedules, student names, phone numbers, course fees, attendance records, payment receipts, classroom notes, MCQ attempts, consent logs, and activity audit entries.</p>
+
+        <h2>2. Multi-Tenant Isolation</h2>
+        <p>Each coaching institute operates in a logically isolated workspace. Owners, Teachers, Students, and Parents can only access records belonging to their institute and assigned role or linked student.</p>
+
+        <h2>3. Optional Third-Party Services</h2>
+        <p>Core ERP features work without third-party integrations. When explicitly configured by the operator or institute:</p>
+        <ul>
+          <li><strong>OpenAI (AI Studio):</strong> Text submitted inside AI Studio is sent to OpenAI to generate explanations, MCQs, summaries, or study plans. Avoid pasting student personal information into prompts.</li>
+          <li><strong>Razorpay (Payments):</strong> Online subscriptions and course fee checkouts are processed on Razorpay’s hosted pages. We do not store card, UPI PIN, or bank account credentials.</li>
+          <li><strong>Twilio (SMS / WhatsApp):</strong> Reminders are sent only after an Owner records explicit recipient opt-in for that channel and phone number.</li>
+        </ul>
+
+        <h2>4. Cookies &amp; Security</h2>
+        <p>We use essential session and CSRF cookies for authentication and security only — no advertising trackers or third-party marketing pixels. Theme preference is saved locally in your browser.</p>
+
+        <h2>5. Your Rights &amp; Data Requests</h2>
+        <p>In line with applicable Indian data protection principles (including the DPDP Act), institutes and parents may request access, correction, export, or deletion of personal data by contacting the institute Owner or reaching us via the <a href="/contact/">Contact page</a>.</p>
+
+        {% elif slug == "terms" %}
+        <h2>1. Platform Usage</h2>
+        <p>{{business_name}} provides coaching institute management software covering batches, admissions, attendance, fees, printable receipts, classroom notes, MCQ practice, optional online payments, reminders, and study tools.</p>
+
+        <h2>2. Institute Responsibilities</h2>
+        <ul>
+          <li>Owners are responsible for safeguarding credentials, assigning appropriate roles (Teacher, Parent, Student), and keeping student/parent contact information accurate.</li>
+          <li>Institutes must obtain explicit recipient consent before sending SMS or WhatsApp fee reminders and honor opt-out requests promptly.</li>
+          <li>Course fees, attendance accuracy, teaching content, and refund commitments for enrolled students are solely between the institute and its students/parents.</li>
+        </ul>
+
+        <h2>3. Plans &amp; Seat Limits</h2>
+        <p>New workspaces begin with a Trial limit of 30 students. Paid monthly tiers increase active student seat capacity. If a paid plan lapses or reaches capacity, new admissions pause while existing records remain accessible.</p>
+
+        <h2>4. Acceptable Use</h2>
+        <p>You may not misuse the platform for unlawful content, spam, unauthorized access attempts, scraping, or interfering with other institutes’ workspaces. Accounts violating these terms may be disabled.</p>
+
+        <h2>5. Governing Law</h2>
+        <p>These terms are governed by the laws of India. Operational or policy questions can be sent through our <a href="/contact/">Contact page</a>.</p>
+
+        {% elif slug == "refund-policy" %}
+        <h2>1. Software Subscriptions (Institutes)</h2>
+        <p>Every institute can evaluate {{business_name}} on the free Trial plan (up to 30 students) before purchasing a monthly plan. Active monthly subscriptions can be cancelled at cycle end from the Billing screen; future renewals stop and existing institute records remain accessible.</p>
+
+        <h2>2. Subscription Refund Requests</h2>
+        <p>For accidental duplicate charges or verified billing errors on platform subscriptions, contact us within 7 days of the transaction with the checkout reference ID so we can reconcile against the Razorpay ledger and process eligible refunds back to the original payment method.</p>
+
+        <h2>3. Student Course Fees</h2>
+        <p>Online course fee payments are collected directly into each institute’s configured Razorpay account. Any course fee refund, batch transfer, or fee adjustment is governed by that individual coaching institute’s policy and must be requested directly from the institute.</p>
+
+        <h2>4. Failed or Unconfirmed Payments</h2>
+        <p>Payments marked <strong>review</strong> require manual reconciliation against the payment gateway before retrying. Do not make duplicate payments until the existing request status is refreshed or verified.</p>
+
+        {% elif slug == "contact" %}
+        <h2>Support &amp; Billing Inquiries</h2>
+        <p>Reach out for platform setup, subscription billing, reconciliation, data requests, or technical support.</p>
+        <div class="lp-contact-grid">
+          <div class="lp-contact-box">
+            <strong>Organization</strong>
+            <span>{{business_name}}</span>
+          </div>
+          <div class="lp-contact-box">
+            <strong>Support Email</strong>
+            <span>{% if support_email %}<a href="mailto:{{support_email}}">{{support_email}}</a>{% else %}Not configured yet{% endif %}</span>
+          </div>
+          <div class="lp-contact-box">
+            <strong>Phone / WhatsApp</strong>
+            <span>{% if support_phone %}{{support_phone}}{% else %}Not configured yet{% endif %}</span>
+          </div>
+          <div class="lp-contact-box">
+            <strong>Business Address</strong>
+            <span>{% if business_address %}{{business_address}}{% else %}Not configured yet{% endif %}</span>
+          </div>
+        </div>
+        {% if not support_email or not support_phone or not business_address %}
+        <div class="lp-legal-note">
+          <strong>Setup reminder:</strong> Set <code>SUPPORT_EMAIL</code>, <code>SUPPORT_PHONE</code>, and <code>BUSINESS_ADDRESS</code> in <code>backend/.env</code> before submitting this site for live Razorpay activation.
+        </div>
+        {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </main>
+
+  <footer class="lp-footer">
+    <div class="lp-container lp-foot-bottom">
+      <span>© {% now "Y" %} {{business_name}}</span>
+      <div class="lp-foot-links">
+        <a href="/">Home</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/terms/">Terms</a>
+        <a href="/refund-policy/">Refunds</a>
+        <a href="/contact/">Contact</a>
+      </div>
+    </div>
+  </footer>
+</div>
+{% endblock %}
