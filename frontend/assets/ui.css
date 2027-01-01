@@ -273,6 +273,7 @@ progress::-moz-progress-bar{background:linear-gradient(90deg,#1f7d5f,#9bce55);bo
 .auth-form input:not([type=checkbox]):not([type=radio]){height:44px;min-height:44px;border-radius:11px;background:var(--bg);padding:0 13px;margin:0}
 .auth-form .helptext,.auth-form ul.helptext{display:block;margin:6px 0 0;padding:8px 11px;border-radius:9px;background:var(--bg);border:1px dashed var(--line);font-size:12px;color:var(--mute);line-height:1.45}
 .auth-form ul{margin:6px 0 0;padding:8px 11px 8px 26px;border-radius:9px;background:var(--bg);border:1px dashed var(--line);font-size:12px;color:var(--mute);line-height:1.5}
+.auth-form .helptext ul{margin:0;padding:0 0 0 18px;border:none;background:transparent;border-radius:0}
 .auth-form .errorlist{background:#fdecea;border:1px solid #f2b5ae;color:#8a2417;border-radius:9px;padding:8px 12px 8px 26px;margin:0 0 10px;border-style:solid}
 .dark .auth-form .errorlist{background:#3a1916;border-color:#7d332b;color:#ffc4bc}
 .auth-submit,.auth-form button{width:100%;min-height:46px;height:46px;margin-top:8px;border-radius:12px;font-size:15px;background:linear-gradient(135deg,#17634c,#114737);box-shadow:0 8px 20px rgba(17,71,55,.2)}
