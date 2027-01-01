@@ -10,7 +10,7 @@ from django.contrib.auth.views import (
 from django.urls import path
 from django.views.generic import TemplateView
 
-from core import academics, auth_extras, crm, gateway, operations
+from core import academics, assistant, auth_extras, crm, gateway, operations
 from core import views as v
 
 urlpatterns = [
@@ -20,6 +20,7 @@ urlpatterns = [
     path("hooks/twilio/", operations.twilio_webhook, name="twilio_webhook"),
     path("admin/", admin.site.urls),
     path("", v.home),
+    path("api/assistant/", assistant.chat, name="assistant_chat"),
     path("privacy/", v.legal, {"slug": "privacy"}, name="privacy"),
     path("terms/", v.legal, {"slug": "terms"}, name="terms"),
     path("refund-policy/", v.legal, {"slug": "refund-policy"}, name="refund_policy"),

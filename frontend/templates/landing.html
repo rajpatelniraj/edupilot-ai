@@ -14,8 +14,10 @@
 <meta name="twitter:title" content="EduPilot AI · Smart Workspace for Coaching Institutes">
 <meta name="twitter:description" content="Batches, attendance, fees, printable receipts, MCQ practice, and English / हिन्दी AI Studio in one calm workspace.">
 <meta name="twitter:image" content="{{site_origin}}{{og_img_path}}">
+<meta name="csrf-token" content="{{csrf_token_value}}">
 <link rel="stylesheet" href="{% static 'landing.css' %}">
 <script defer src="{% static 'landing.js' %}"></script>
+<script defer src="{% static 'landing_bot.js' %}"></script>
 {% endblock %}
 {% block body %}
 <div class="lp-page">
@@ -652,5 +654,47 @@
       <span>Self-hosted · English &amp; हिन्दी · INR ₹</span>
     </div>
   </footer>
+
+  <div class="lp-bot" id="lp-bot" data-endpoint="/api/assistant/">
+    <section class="lp-bot-panel" id="lp-bot-panel" role="dialog" aria-label="EduPilot AI Assistant" hidden>
+      <header class="lp-bot-head">
+        <div class="lp-bot-head-id">
+          <div class="lp-bot-avatar" aria-hidden="true">✦</div>
+          <div>
+            <strong>EduPilot AI Agent</strong>
+            <div class="lp-bot-status">
+              <span class="lp-bot-live-dot" aria-hidden="true"></span>
+              <span id="lp-bot-mode" data-mode="{{assistant_mode}}">{{assistant_mode_label}}</span>
+            </div>
+          </div>
+        </div>
+        <div class="lp-bot-head-btns">
+          <button type="button" id="lp-bot-reset" class="lp-bot-hbtn" title="New chat" aria-label="Start new chat">↺</button>
+          <button type="button" id="lp-bot-close" class="lp-bot-hbtn" title="Close assistant" aria-label="Close assistant">×</button>
+        </div>
+      </header>
+
+      <div class="lp-bot-log" id="lp-bot-log" aria-live="polite"></div>
+
+      <div class="lp-bot-chips" id="lp-bot-chips">
+        <button type="button" class="lp-bot-chip" data-prompt="Pricing plans aur free trial kitna hai?">Pricing &amp; Trial?</button>
+        <button type="button" class="lp-bot-chip" data-prompt="Email OTP aur Google login kaise kaam karta hai?">OTP &amp; Google Login?</button>
+        <button type="button" class="lp-bot-chip" data-prompt="Fees receipts, attendance aur AI Studio me kya features hain?">Fees &amp; AI Studio?</button>
+        <button type="button" class="lp-bot-chip" data-prompt="How is my institute data isolated and secured?">Data Security?</button>
+      </div>
+
+      <form class="lp-bot-form" id="lp-bot-form">
+        <input id="lp-bot-input" type="text" maxlength="500" autocomplete="off" placeholder="Ask about features, pricing, OTP…" aria-label="Ask EduPilot AI assistant">
+        <button id="lp-bot-send" type="submit" aria-label="Send message">→</button>
+      </form>
+      <div class="lp-bot-foot">Grounded RAG over EduPilot AI docs · No login needed</div>
+    </section>
+
+    <button type="button" class="lp-bot-fab" id="lp-bot-fab" aria-expanded="false" aria-controls="lp-bot-panel">
+      <span class="lp-bot-fab-icon" aria-hidden="true">✦</span>
+      <span class="lp-bot-fab-label">Ask EduPilot AI</span>
+      <span class="lp-bot-fab-pulse" aria-hidden="true"></span>
+    </button>
+  </div>
 </div>
 {% endblock %}

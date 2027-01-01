@@ -17,6 +17,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Prefetch, Q, Sum
 from django.db.models.functions import TruncMonth
 from django.http import Http404, HttpResponse, JsonResponse
+from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone as tz
 from django.views.decorators.http import require_POST
@@ -231,7 +232,15 @@ def register(r):
 def home(r):
     if r.user.is_authenticated:
         return desk(r)
+    from .assistant import active_provider
+
     site_url = settings.SITE_URL or r.build_absolute_uri("/")[:-1]
+    provider = active_provider()
+    provider_labels = {
+        "openai": "RAG · GPT",
+        "gemini": "RAG · Gemini",
+        "rag-local": "RAG · Local",
+    }
     return render(
         r,
         "landing.html",
@@ -242,6 +251,9 @@ def home(r):
             "canonical_url": site_url + "/",
             "site_origin": site_url,
             "support_email": settings.SUPPORT_EMAIL,
+            "csrf_token_value": get_token(r),
+            "assistant_mode": provider,
+            "assistant_mode_label": provider_labels[provider],
         },
     )
 
