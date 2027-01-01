@@ -45,6 +45,25 @@ body.dark .lp-page {
   letter-spacing: -0.03em;
   line-height: 1.12;
   margin: 0;
+  text-transform: capitalize;
+}
+
+.lp-nav a,
+.lp-btn,
+.lp-kicker,
+.lp-eyebrow,
+.lp-strip-grid strong,
+.lp-hero-trust span,
+.lp-tags span,
+.lp-role-tab,
+.lp-tour-tab,
+.lp-plan-name,
+.lp-faq-item summary,
+.lp-mock-title,
+.lp-mock-chips span,
+.lp-foot-links a,
+.lp-float-card strong {
+  text-transform: capitalize;
 }
 
 .lp-page p {

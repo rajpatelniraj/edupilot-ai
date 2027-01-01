@@ -20,8 +20,8 @@
 <form method="post" action="/billing/action/">{% csrf_token %}<input type="hidden" name="token" value="{{token}}">
 <label>Recipient<select name="student" required><option value="">Select student</option>{% for s in students %}<option value="{{s.pk}}">{{s}} · ending {{s.phone|slice:"-4"}} · ₹{{s.due}}</option>{% endfor %}</select></label>
 <label>Channel<select name="channel"><option>SMS</option><option>WhatsApp</option></select></label>
-<div><label><input type="checkbox" name="agree" value="yes"> I verified the recipient and their explicit permission for this channel.</label></div>
-<button name="op" value="allow">Record consent</button><button name="op" value="revoke">Revoke</button><button name="op" value="send">Send reminder</button></form>
+<div><label class="check-label"><input type="checkbox" name="agree" value="yes"> I verified the recipient and their explicit permission for this channel.</label></div>
+<div class="actions"><button name="op" value="allow">Record Consent</button><button name="op" value="revoke" class="btn-outline-app">Revoke</button><button name="op" value="send">Send Reminder</button></div></form>
 <form method="post" action="/billing/action/" class="inline-actions bulk-box">{% csrf_token %}<select name="channel"><option>SMS</option><option>WhatsApp</option></select><label><input type="checkbox" name="agree" value="yes" required> Send to all opted-in defaulters (respects 24h limit)</label><button name="op" value="bulk_send">Send bulk fee reminders</button></form>
 {% for c in consents %}<div class="line">{{c.student}} · {{c.channel}} · {{c.allowed|yesno:"Opted in,Revoked"}} · {{c.created|date:"j M H:i"}}</div>{% endfor %}
 {% if deliveries %}<h3>Recent reminder deliveries</h3>{% for d in deliveries %}<div class="line"><span>{{d.student}} · {{d.kind|title}} · {{d.channel}}</span><span><span class="badge {% if d.state == 'delivered' %}badge-ok{% elif d.state == 'failed' or d.state == 'undelivered' %}badge-bad{% else %}badge-warn{% endif %}">{{d.state|upper}}</span> <small>{{d.created|date:"j M H:i"}}</small></span></div>{% endfor %}{% endif %}</details>
