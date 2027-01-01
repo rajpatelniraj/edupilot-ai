@@ -1,27 +1,40 @@
 {% extends "base.html" %}{% load static %}{% block body %}
-<main class="auth"><article>
-<a class="logo" href="/" style="color:var(--ink)"><img src="{% static 'icon.svg' %}" alt="EduPilot AI logo">EduPilot <i>AI</i></a>
-{% if mode == 'request' %}
-<h1>Reset password</h1>
-<p>Enter the email address linked to your account. We’ll send a secure reset link.</p>
-<form method="post">{% csrf_token %}{{form.as_div}}<button>Send reset link →</button></form>
-<p><a href="/login/">← Back to sign in</a></p>
-{% elif mode == 'done' %}
-<h1>Check your email</h1>
-<p>If an account matches that email, a password reset link has been sent.</p>
-<p><a href="/login/">← Back to sign in</a></p>
-{% elif mode == 'confirm' %}
-<h1>Choose a new password</h1>
-{% if validlink %}
-<form method="post">{% csrf_token %}{{form.as_div}}<button>Save new password</button></form>
-{% else %}
-<p>This reset link is invalid or expired.</p>
-<p><a href="/password/reset/">Request a new link →</a></p>
-{% endif %}
-{% else %}
-<h1>Password updated</h1>
-<p>Your password has been changed successfully.</p>
-<p><a href="/login/">Sign in →</a></p>
-{% endif %}
-</article></main>
+<main class="auth-split">
+  <div class="auth-brand-panel no-print">
+    <a class="auth-brand-logo" href="/"><img src="{% static 'icon.svg' %}" alt="EduPilot AI" width="40" height="40"><span>EduPilot <span class="auth-pill">AI</span></span></a>
+    <div class="auth-brand-copy">
+      <span class="auth-eyebrow">Account Recovery</span>
+      <h2>Get back into your workspace safely.</h2>
+      <p>Reset links are single-use, time-limited, and verified using cryptographic tokens. Never share reset links with anyone.</p>
+    </div>
+    <div class="auth-brand-foot">EduPilot AI · Encrypted &amp; protected</div>
+  </div>
+  <div class="auth-form-pane">
+    <article class="auth-card">
+      <a class="logo auth-mobile-logo" href="/" style="color:var(--ink)"><img src="{% static 'icon.svg' %}" alt="EduPilot AI logo">EduPilot <i>AI</i></a>
+      {% if mode == 'request' %}
+      <h1>Reset password</h1>
+      <p>Enter the email address linked to your account. We’ll send a secure reset link.</p>
+      <form method="post">{% csrf_token %}{{form.as_div}}<button>Send reset link →</button></form>
+      <p><a href="/login/">← Back to sign in</a></p>
+      {% elif mode == 'done' %}
+      <h1>Check your email</h1>
+      <p>If an account matches that email, a password reset link has been sent.</p>
+      <p><a href="/login/">← Back to sign in</a></p>
+      {% elif mode == 'confirm' %}
+      <h1>Choose a new password</h1>
+      {% if validlink %}
+      <form method="post">{% csrf_token %}{{form.as_div}}<button>Save new password</button></form>
+      {% else %}
+      <p>This reset link is invalid or expired.</p>
+      <p><a href="/password/reset/">Request a new link →</a></p>
+      {% endif %}
+      {% else %}
+      <h1>Password updated</h1>
+      <p>Your password has been changed successfully.</p>
+      <p><a href="/login/">Sign in →</a></p>
+      {% endif %}
+    </article>
+  </div>
+</main>
 {% endblock %}

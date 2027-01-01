@@ -365,12 +365,52 @@
             <div class="lp-icon-box">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             </div>
-            <h3 data-i18n="feat_6_t">Consent-First SMS &amp; WhatsApp Fee Reminders</h3>
-            <p data-i18n="feat_6_p">Record explicit opt-in or revocation tied to each student’s phone number before sending reminders. Built-in 24-hour anti-spam limits, duplicate tokens, and an activity audit log keep institute communication clean and compliant when Twilio is connected.</p>
+            <h3 data-i18n="feat_6_t">Consent-First SMS &amp; WhatsApp Reminders</h3>
+            <p data-i18n="feat_6_p">Send single or bulk fee reminders and parent absent alerts only after explicit opt-in consent is logged. Built-in 24-hour anti-spam limits, Twilio delivery status webhooks, and activity audit logs keep institute messaging clean.</p>
             <div class="lp-tags">
-              <span>Explicit opt-in log</span>
-              <span>24h rate limit</span>
-              <span>Activity audit trail</span>
+              <span>Bulk defaulters</span>
+              <span>Absent alerts</span>
+              <span>Delivery webhooks</span>
+            </div>
+          </div>
+
+          <div class="lp-card">
+            <div class="lp-icon-box lp-icon-accent">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11 M9 12h11 M9 19h11 M4 5h.01 M4 12h.01 M4 19h.01"/></svg>
+            </div>
+            <h3 data-i18n="feat_7_t">Exams, Marks &amp; Report Cards</h3>
+            <p data-i18n="feat_7_p">Run offline classroom tests with bulk marks entry or timed online MCQ exams with auto-scoring, automatic rankings, and printable Progress Report Cards.</p>
+            <div class="lp-tags">
+              <span>Timed online tests</span>
+              <span>Ranks &amp; %</span>
+              <span>PDF report cards</span>
+            </div>
+          </div>
+
+          <div class="lp-card">
+            <div class="lp-icon-box">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6Q6 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>
+            </div>
+            <h3 data-i18n="feat_8_t">PDF Notes, Homework &amp; Notices</h3>
+            <p data-i18n="feat_8_p">Attach PDFs/images securely, share video links, post pinned announcements, and publish homework assignments with student uploads and grading.</p>
+            <div class="lp-tags">
+              <span>Protected files</span>
+              <span>Grading</span>
+              <span>Notice board</span>
+            </div>
+          </div>
+
+          <div class="lp-card lp-card-wide">
+            <div class="lp-icon-box">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H7l-3 3z M8 8h8 M8 12h5"/></svg>
+            </div>
+            <h3 data-i18n="feat_9_t">Enquiries CRM, ID Cards &amp; Timetable</h3>
+            <p data-i18n="feat_9_p">Track walk-in leads with follow-up dates and 1-click conversion to students, bulk import via CSV, print Student ID Cards, manage weekly slots with conflict warnings, and set holidays.</p>
+            <div class="lp-tags">
+              <span>Lead CRM</span>
+              <span>ID Cards</span>
+              <span>CSV import</span>
+              <span>Installments</span>
             </div>
           </div>
         </div>
@@ -399,17 +439,17 @@
               <h3 data-i18n="role_owner_t">Institute Owner Dashboard</h3>
               <p data-i18n="role_owner_p">Complete command over admissions, fees, staff accounts, billing plans, consent logs, and CSV exports — scoped exclusively to your institute.</p>
               <ul class="lp-check-list">
-                <li>Create Teacher, Student &amp; Parent logins</li>
-                <li>Manage batches, schedules &amp; student admissions</li>
-                <li>Record Cash/UPI/Bank payments &amp; print receipts</li>
-                <li>Export payment ledger CSV &amp; send fee reminders</li>
-                <li>Access AI Studio &amp; institute subscription billing</li>
+                <li>Full CRUD, archive/restore &amp; bulk CSV import</li>
+                <li>Enquiries CRM with 1-click Convert to Student</li>
+                <li>Installments, discounts, void/refund &amp; defaulters</li>
+                <li>Encrypted Razorpay keys, bulk reminders &amp; absent alerts</li>
+                <li>Account disable/enable, password reset &amp; audit log</li>
               </ul>
             </div>
             <div class="lp-role-mock">
               <div class="lp-mock-title">Owner navigation</div>
               <div class="lp-mock-chips">
-                <span>Overview</span><span>Students</span><span>Batches</span><span>Attendance</span><span>Fees</span><span>Billing</span><span>Classroom</span><span>Practice</span><span>Accounts</span><span>AI Studio</span>
+                <span>Overview</span><span>Students</span><span>Batches</span><span>Enquiries</span><span>Attendance</span><span>Fees</span><span>Billing</span><span>Classroom</span><span>Practice</span><span>Exams</span><span>Accounts</span><span>AI Studio</span>
               </div>
               <div class="lp-mock-note">Sees all batches, all students, full financial totals &amp; recent activity audit log.</div>
             </div>
@@ -421,19 +461,19 @@
               <h3 data-i18n="role_teacher_t">Teacher Portal</h3>
               <p data-i18n="role_teacher_p">Clean teaching tools limited strictly to assigned batches — no distractions and zero exposure to institute billing or fee records.</p>
               <ul class="lp-check-list">
-                <li>View roster &amp; schedules for assigned batches only</li>
-                <li>Mark &amp; correct daily student attendance</li>
-                <li>Publish classroom lesson notes</li>
-                <li>Create 4-option MCQs &amp; inspect accuracy stats</li>
-                <li>Draft summaries, MCQs &amp; study plans in AI Studio</li>
+                <li>View assigned batches, weekly timetable &amp; holidays</li>
+                <li>Mark attendance with Mark All Present / Absent</li>
+                <li>Post notices, PDF/image notes &amp; grade homework</li>
+                <li>Run offline/online exams, marks entry &amp; rankings</li>
+                <li>Save AI drafts &amp; import MCQs to Practice in 1 click</li>
               </ul>
             </div>
             <div class="lp-role-mock">
               <div class="lp-mock-title">Teacher navigation</div>
               <div class="lp-mock-chips">
-                <span>Overview</span><span>Students</span><span>Batches</span><span>Attendance</span><span>Classroom</span><span>Practice</span><span>AI Studio</span>
+                <span>Overview</span><span>Students</span><span>Batches</span><span>Attendance</span><span>Classroom</span><span>Practice</span><span>Exams</span><span>AI Studio</span>
               </div>
-              <div class="lp-mock-note">Automatically restricted from Fees, Billing, CSV Exports &amp; Accounts.</div>
+              <div class="lp-mock-note">Automatically restricted from Fees, Billing, CSV Exports, Enquiries &amp; Accounts.</div>
             </div>
           </div>
 
@@ -443,19 +483,19 @@
               <h3 data-i18n="role_student_t">Student Portal</h3>
               <p data-i18n="role_student_p">A distraction-free mobile-friendly portal where learners track their attendance, read batch notes, attempt MCQs, and check receipts.</p>
               <ul class="lp-check-list">
-                <li>Personal attendance history &amp; 7-day percentage</li>
-                <li>Access published notes for enrolled batch</li>
-                <li>Attempt MCQs once with instant answer feedback</li>
-                <li>Track topic-wise accuracy (weakest first)</li>
-                <li>View fees paid, balance due &amp; download receipts</li>
+                <li>Personal attendance, ID Card &amp; Progress Report Card</li>
+                <li>Download PDF notes, submit homework &amp; view grades</li>
+                <li>Attempt MCQs &amp; timed online tests with auto-score</li>
+                <li>Ask doubts in English or हिन्दी inside AI Studio</li>
+                <li>Track fees, installments, receipts &amp; online checkout</li>
               </ul>
             </div>
             <div class="lp-role-mock">
               <div class="lp-mock-title">Student navigation</div>
               <div class="lp-mock-chips">
-                <span>Overview</span><span>Attendance</span><span>Fees</span><span>Billing</span><span>Classroom</span><span>Practice</span>
+                <span>Overview</span><span>Attendance</span><span>Fees</span><span>Billing</span><span>Classroom</span><span>Practice</span><span>Exams</span><span>AI Studio</span>
               </div>
-              <div class="lp-mock-note">Strictly scoped to the student’s own profile, batch lessons &amp; payment receipts.</div>
+              <div class="lp-mock-note">Strictly scoped to the student’s own profile, batch lessons, exams &amp; receipts.</div>
             </div>
           </div>
 
@@ -465,19 +505,19 @@
               <h3 data-i18n="role_parent_t">Parent Portal</h3>
               <p data-i18n="role_parent_p">Keep families informed without manual WhatsApp calls — parents see live attendance, classroom notes, MCQ results, and fee receipts for their linked child.</p>
               <ul class="lp-check-list">
-                <li>Check child’s daily attendance &amp; recent marks</li>
-                <li>Monitor topic accuracy &amp; practice status (read-only)</li>
-                <li>Review batch lesson notes published by teachers</li>
-                <li>Inspect paid fees, remaining balance &amp; receipts</li>
+                <li>Check child’s attendance, notices &amp; holiday calendar</li>
+                <li>View exam marks, ranks &amp; printable Report Card</li>
+                <li>Monitor classroom notes, homework &amp; topic accuracy</li>
+                <li>Inspect installments, discounts &amp; fee receipts</li>
                 <li>Pay remaining balance online via Razorpay when enabled</li>
               </ul>
             </div>
             <div class="lp-role-mock">
               <div class="lp-mock-title">Parent navigation</div>
               <div class="lp-mock-chips">
-                <span>Overview</span><span>Attendance</span><span>Fees</span><span>Billing</span><span>Classroom</span><span>Practice</span>
+                <span>Overview</span><span>Attendance</span><span>Fees</span><span>Billing</span><span>Classroom</span><span>Practice</span><span>Exams</span>
               </div>
-              <div class="lp-mock-note">Read-only on practice quizzes — cannot submit answers on the student’s behalf.</div>
+              <div class="lp-mock-note">Read-only on practice quizzes and exams — cannot submit on the student’s behalf.</div>
             </div>
           </div>
         </div>

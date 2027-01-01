@@ -1,12 +1,34 @@
-{% extends "base.html" %}{% load static %}{% block body %}<main class="auth"><article><a class="logo" href="/" style="color:var(--ink)"><img src="{% static 'icon.svg' %}" alt="EduPilot AI logo">EduPilot <i>AI</i></a>
-
-<h1>{% if change %}Change password{% elif join %}Create your institute{% else %}Welcome back{% endif %}</h1>
-<form method="post">{% csrf_token %}{{form.as_div}}<button>{% if change %}Save password{% elif join %}Create workspace{% else %}Sign in →{% endif %}</button></form>
-{% if change %}
-<details class="void-box"><summary>Email &amp; verification</summary>
-<p>Add your email address to enable self-service password resets.</p>
-<form method="post" action="/verify-email/send/">{% csrf_token %}<label>Email<input type="email" name="email" value="{{user.email}}" required placeholder="you@institute.com"></label><button>Send verification link</button></form>
-</details>
-{% endif %}
-<p>{% if change %}<a href="/">Back to dashboard</a>{% elif join %}<a href="/login/">Sign in instead</a> · <a href="/">← Home</a>{% else %}New here? <a href="/join/">Register your institute</a> · <a href="/password/reset/">Forgot password?</a> · <a href="/">← Home</a>{% endif %}</p>
-{% if not change %}<p class="auth-legal"><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/refund-policy/">Refunds</a> · <a href="/contact/">Contact</a></p>{% endif %}</article></main>{% endblock %}
+{% extends "base.html" %}{% load static %}{% block body %}
+<main class="auth-split">
+  <div class="auth-brand-panel no-print">
+    <a class="auth-brand-logo" href="/"><img src="{% static 'icon.svg' %}" alt="EduPilot AI" width="40" height="40"><span>EduPilot <span class="auth-pill">AI</span></span></a>
+    <div class="auth-brand-copy">
+      <span class="auth-eyebrow">Coaching Institute OS</span>
+      <h2>Your entire coaching center, organized in one calm portal.</h2>
+      <p>Batches, attendance, fees, printable receipts, PDF notes, homework, timed exams, enquiries CRM, and bilingual AI study tools.</p>
+      <ul class="auth-ticks">
+        <li>Multi-tenant isolated workspaces</li>
+        <li>Owner, Teacher, Student &amp; Parent portals</li>
+        <li>Print-ready Receipts, ID Cards &amp; Report Cards</li>
+        <li>English &amp; हिन्दी AI Studio (works offline too)</li>
+      </ul>
+    </div>
+    <div class="auth-brand-foot">Free 30-student trial · INR ₹ · Secure by default</div>
+  </div>
+  <div class="auth-form-pane">
+    <article class="auth-card">
+      <a class="logo auth-mobile-logo" href="/" style="color:var(--ink)"><img src="{% static 'icon.svg' %}" alt="EduPilot AI logo">EduPilot <i>AI</i></a>
+      <h1>{% if change %}Change password{% elif join %}Create your institute{% else %}Welcome back{% endif %}</h1>
+      <form method="post">{% csrf_token %}{{form.as_div}}<button>{% if change %}Save password{% elif join %}Create workspace{% else %}Sign in →{% endif %}</button></form>
+      {% if change %}
+      <details class="void-box"><summary>Email &amp; verification</summary>
+      <p>Add your email address to enable self-service password resets.</p>
+      <form method="post" action="/verify-email/send/">{% csrf_token %}<label>Email<input type="email" name="email" value="{{user.email}}" required placeholder="you@institute.com"></label><button>Send verification link</button></form>
+      </details>
+      {% endif %}
+      <p>{% if change %}<a href="/">Back to dashboard</a>{% elif join %}<a href="/login/">Sign in instead</a> · <a href="/">← Home</a>{% else %}New here? <a href="/join/">Register your institute</a> · <a href="/password/reset/">Forgot password?</a> · <a href="/">← Home</a>{% endif %}</p>
+      {% if not change %}<p class="auth-legal"><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/refund-policy/">Refunds</a> · <a href="/contact/">Contact</a></p>{% endif %}
+    </article>
+  </div>
+</main>
+{% endblock %}
