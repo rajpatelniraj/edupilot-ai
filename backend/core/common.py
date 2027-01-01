@@ -1,10 +1,12 @@
 """Shared tenant scoping, CSV safety, and rate-limiting helpers."""
 
+import logging
 import secrets
 from datetime import timedelta
 from urllib.parse import urlparse
 
 from django.conf import settings
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
@@ -15,6 +17,8 @@ from django.utils import timezone as tz
 
 from . import gateway
 from .models import Attendance, Batch, Hit, Member, Payment, Student
+
+logger = logging.getLogger(__name__)
 
 
 def client_ip(r):
@@ -29,6 +33,15 @@ def client_ip(r):
 
 def limited(key, n):
     now = tz.now()
+    if getattr(settings, "REDIS_URL", ""):
+        try:
+            bucket = int(now.timestamp()) // 300
+            cache_key = f"rl:{key}:{bucket}"
+            if cache.add(cache_key, 1, timeout=360):
+                return False
+            return cache.incr(cache_key) > n
+        except Exception:
+            logger.warning("redis_rate_limit_fallback")
     if secrets.randbelow(20) == 0:
         Hit.objects.filter(time__lt=now - timedelta(days=1)).delete()
     with transaction.atomic():

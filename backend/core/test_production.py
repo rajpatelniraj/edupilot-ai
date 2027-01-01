@@ -6,6 +6,7 @@ from unittest.mock import patch
 from cryptography.fernet import Fernet
 from django.contrib.auth.models import User
 from django.core import mail
+from django.core.cache import cache
 from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
 
@@ -197,3 +198,17 @@ class ProductionBlockerTests(TestCase):
         st_after = self.client.get(f"/ai-draft/{draft.pk}/status/").json()
         self.assertEqual(st_after["status"], "done")
         self.assertEqual(st_after["output"], "Worker drafted answer")
+
+    def test_redis_rate_limit_atomic_and_db_fallback(self):
+        from .common import limited
+
+        cache.clear()
+        with override_settings(REDIS_URL="redis://redis:6379/0"):
+            self.assertFalse(limited("rl-unit-key", 2))
+            self.assertFalse(limited("rl-unit-key", 2))
+            self.assertTrue(limited("rl-unit-key", 2))
+
+            # If Redis errors, limited() must safely fall back to DB Hit table
+            with patch("core.common.cache.add", side_effect=RuntimeError("redis down")):
+                self.assertFalse(limited("rl-fallback-key", 1))
+                self.assertTrue(limited("rl-fallback-key", 1))

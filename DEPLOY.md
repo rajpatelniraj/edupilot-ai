@@ -96,3 +96,31 @@ gunzip -c campus-YYYYMMDD.sql.gz | docker compose --env-file backend/.env exec -
 - [ ] Worker log shows `AI worker started.` and async AI drafts move from `queued` → `done`
 - [ ] Test Razorpay webhook (test mode) before switching `ENABLE_LIVE_PAYMENTS=1`
 - [ ] Verify backup archive restores cleanly into a separate empty database
+
+## 7. Load Balancing & Scaling (50–150+ Institutes)
+The stack ships pre-configured for multi-replica zero-cost open-source scaling on a single VPS:
+
+- **3 `web` replicas** (`WEB_REPLICAS=3`) running Gunicorn **`gthread`** workers (`GUNICORN_WORKERS=2`, `GUNICORN_THREADS=4` → **24 concurrent requests** across replicas, auto-restarting every 1,000 requests to prevent memory leaks).
+- **Caddy dynamic load balancer** (`dynamic a web 8000`, `lb_policy least_conn`) with active `/health/` checks, automatic failover/retries (`lb_try_duration 5s`), and a `15MB` upload body guard.
+- **Redis 7** (`REDIS_URL=redis://redis:6379/0`) for atomic cross-replica rate limiting (falls back safely to PostgreSQL if Redis momentarily restarts) and `cached_db` sessions.
+- **PostgreSQL 16 tuning** (`max_connections=150`, `shared_buffers=256MB`, `effective_cache_size=768MB`, `work_mem=4MB`) plus container memory limits.
+
+Scale `web` replicas up/down live with zero config edits:
+
+```bash
+docker compose --env-file backend/.env up -d --scale web=5
+```
+
+Quick VPS sizing guide:
+
+| Institutes | Recommended VPS | `WEB_REPLICAS` | `GUNICORN_WORKERS × THREADS` |
+| :--- | :--- | :--- | :--- |
+| 1–30 | 1–2 vCPU · 2 GB RAM | `2` | `2 × 3` (12 concurrent) |
+| 50–150 | 2–4 vCPU · 4 GB RAM | `3` | `2 × 4` (24 concurrent) |
+| 150–300+ | 4+ vCPU · 8 GB RAM | `5` | `3 × 4` (60 concurrent) + consider PgBouncer & R2/S3 media |
+
+Run the built-in concurrency smoke benchmark against your staging/prod `/health/` or `/` URL:
+
+```bash
+python3 backend/load_test.py --url https://app.yourdomain.com/health/ --users 50 --requests 200
+```

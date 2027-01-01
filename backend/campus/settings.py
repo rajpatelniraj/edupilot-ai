@@ -121,6 +121,31 @@ DATABASES["default"]["CONN_MAX_AGE"] = (
 )
 if DATABASES["default"]["CONN_MAX_AGE"] > 0:
     DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
+if DATABASES["default"]["ENGINE"] == "django.db.backends.postgresql":
+    DATABASES["default"].setdefault("OPTIONS", {})["connect_timeout"] = 5
+
+REDIS_URL = os.getenv("REDIS_URL", "").strip()
+if REDIS_URL:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": REDIS_URL,
+            "KEY_PREFIX": "edupilot",
+            "OPTIONS": {
+                "socket_connect_timeout": 2,
+                "socket_timeout": 2,
+                "health_check_interval": 30,
+            },
+        }
+    }
+    SESSION_ENGINE = "django.contrib.sessions.backends.cached_db"
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "edupilot-local",
+        }
+    }
 INSTALLED_APPS += ["core"]
 STATIC_ROOT = BASE_DIR / "public" if PROD else None
 STATICFILES_DIRS = [BASE_DIR.parent / "frontend" / "assets"]
