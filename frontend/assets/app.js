@@ -16,6 +16,36 @@ if (deskEl && document.querySelector("aside")) {
 
 document.querySelector("#print")?.addEventListener("click", () => window.print());
 
+// Password visibility toggle inside clean .pw-wrap container
+for (const pw of document.querySelectorAll('input[type="password"]')) {
+  if (pw.parentElement?.classList.contains("pw-wrap")) continue;
+  const wrap = document.createElement("div");
+  wrap.className = "pw-wrap";
+  pw.parentNode.insertBefore(wrap, pw);
+  wrap.appendChild(pw);
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "pw-toggle";
+  toggle.setAttribute("aria-label", "Show password");
+  toggle.innerHTML =
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  toggle.addEventListener("click", () => {
+    const show = pw.type === "password";
+    pw.type = show ? "text" : "password";
+    toggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  });
+  wrap.appendChild(toggle);
+}
+
+// Submit loading indicator on auth forms
+for (const form of document.querySelectorAll("form.auth-form")) {
+  form.addEventListener("submit", (e) => {
+    if (!form.checkValidity()) return;
+    const btn = e.submitter || form.querySelector('button[type="submit"], button:not([type])');
+    if (btn) btn.classList.add("is-loading");
+  });
+}
+
 // Animated alert dismiss
 for (const btn of document.querySelectorAll(".alert-close")) {
   btn.addEventListener("click", () => {

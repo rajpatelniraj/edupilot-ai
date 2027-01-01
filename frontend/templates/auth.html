@@ -4,30 +4,65 @@
     <a class="auth-brand-logo" href="/"><img src="{% static 'icon.svg' %}" alt="EduPilot AI" width="40" height="40"><span>EduPilot <span class="auth-pill">AI</span></span></a>
     <div class="auth-brand-copy">
       <span class="auth-eyebrow">Coaching Institute OS</span>
-      <h2>Your entire coaching center, organized in one calm portal.</h2>
-      <p>Batches, attendance, fees, printable receipts, PDF notes, homework, timed exams, enquiries CRM, and bilingual AI study tools.</p>
-      <ul class="auth-ticks">
-        <li>Multi-tenant isolated workspaces</li>
-        <li>Owner, Teacher, Student &amp; Parent portals</li>
-        <li>Print-ready Receipts, ID Cards &amp; Report Cards</li>
-        <li>English &amp; हिन्दी AI Studio (works offline too)</li>
-      </ul>
+      <h2>Your Entire Coaching Center, Organized In One Calm Portal.</h2>
+      <p>Replace registers and spreadsheets with one secure workspace for Owners, Teachers, Students, and Parents.</p>
+      <div class="auth-feature-grid">
+        <div class="auth-feat-pill"><span>✓</span>Multi-Tenant Isolated Workspaces</div>
+        <div class="auth-feat-pill"><span>✓</span>4 Role-Based Portals</div>
+        <div class="auth-feat-pill"><span>✓</span>Receipts, ID &amp; Report Cards</div>
+        <div class="auth-feat-pill"><span>✓</span>English &amp; हिन्दी AI Studio</div>
+      </div>
     </div>
-    <div class="auth-brand-foot">Free 30-student trial · INR ₹ · Secure by default</div>
+    <div class="auth-brand-foot">Free 30-Student Trial · INR ₹ · Secure By Default</div>
   </div>
   <div class="auth-form-pane">
+    <button id="theme" class="auth-theme-btn no-print" type="button" aria-label="Toggle dark mode" title="Toggle theme">◐</button>
     <article class="auth-card">
       <a class="logo auth-mobile-logo" href="/" style="color:var(--ink)"><img src="{% static 'icon.svg' %}" alt="EduPilot AI logo">EduPilot <i>AI</i></a>
-      <h1>{% if change %}Change password{% elif join %}Create your institute{% else %}Welcome back{% endif %}</h1>
-      <form method="post">{% csrf_token %}{{form.as_div}}<button>{% if change %}Save password{% elif join %}Create workspace{% else %}Sign in →{% endif %}</button></form>
+
+      {% if not change %}
+      <nav class="auth-tabs no-print" aria-label="Account access">
+        <a class="auth-tab {% if not join %}is-active{% endif %}" href="/login/">Sign In</a>
+        <a class="auth-tab {% if join %}is-active{% endif %}" href="/join/">Sign Up</a>
+        <a class="auth-tab" href="/password/reset/">Forgot?</a>
+      </nav>
+      {% endif %}
+
+      <div class="auth-head">
+        <h1>{% if change %}Change Password{% elif join %}Create Your Institute{% else %}Welcome Back{% endif %}</h1>
+        <p class="auth-sub">
+          {% if change %}Keep your account secure with a strong password and verified email.
+          {% elif join %}Launch your private coaching workspace with a free 30-student trial.
+          {% else %}Sign in with your institute username and password to continue.{% endif %}
+        </p>
+      </div>
+
+      <form method="post" class="auth-form">{% csrf_token %}{{form.as_div}}
+        <button class="auth-submit">{% if change %}Save Password{% elif join %}Create Workspace →{% else %}Sign In →{% endif %}</button>
+      </form>
+
       {% if change and not user.is_superuser %}
-      <details class="void-box"><summary>Email &amp; verification {% if user.email %}{% if user.member.email_verified %}<span class="badge badge-ok">Verified</span>{% else %}<span class="badge badge-warn">Unverified</span>{% endif %}{% endif %}</summary>
+      <details class="void-box"><summary>Email &amp; Verification {% if user.email %}{% if user.member.email_verified %}<span class="badge badge-ok">Verified</span>{% else %}<span class="badge badge-warn">Unverified</span>{% endif %}{% endif %}</summary>
       <p>Add your email address to enable self-service password resets.</p>
-      <form method="post" action="/verify-email/send/">{% csrf_token %}<label>Email<input type="email" name="email" value="{{user.email}}" required placeholder="you@institute.com"></label><button>Send verification link</button></form>
+      <form method="post" action="/verify-email/send/" class="auth-form">{% csrf_token %}<label>Email<input type="email" name="email" value="{{user.email}}" required placeholder="you@institute.com"></label><button>Send Verification Link</button></form>
       </details>
       {% endif %}
-      <p>{% if change %}<a href="/">Back to dashboard</a>{% elif join %}<a href="/login/">Sign in instead</a> · <a href="/">← Home</a>{% else %}New here? <a href="/join/">Register your institute</a> · <a href="/password/reset/">Forgot password?</a> · <a href="/">← Home</a>{% endif %}</p>
-      {% if not change %}<p class="auth-legal"><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/refund-policy/">Refunds</a> · <a href="/contact/">Contact</a></p>{% endif %}
+
+      {% if change %}
+      <div class="auth-quick-links"><a class="btn-sm btn-outline-app" href="/">← Back To Dashboard</a></div>
+      {% else %}
+      <div class="auth-divider"><span>Quick Links</span></div>
+      <div class="auth-quick-links">
+        {% if join %}
+        <a class="btn-sm btn-outline-app" href="/login/">Already Have An Account? Sign In</a>
+        {% else %}
+        <a class="btn-sm btn-outline-app" href="/join/">Register Institute</a>
+        <a class="btn-sm btn-outline-app" href="/password/reset/">Forgot Password?</a>
+        {% endif %}
+        <a class="btn-sm btn-outline-app" href="/">← Home</a>
+      </div>
+      <p class="auth-legal"><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/refund-policy/">Refunds</a> · <a href="/contact/">Contact</a></p>
+      {% endif %}
     </article>
   </div>
 </main>
