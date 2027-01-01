@@ -11,6 +11,8 @@ public/
 
 backups/
 wheels/
+backend/media/
+**/media
 **/.env
 **/*.sqlite3*
 **/backups

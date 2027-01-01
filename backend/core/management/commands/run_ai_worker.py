@@ -84,6 +84,11 @@ class Command(BaseCommand):
             default=1.5,
             help="Polling interval in seconds when idle.",
         )
+        parser.add_argument(
+            "--recover",
+            action="store_true",
+            help="Re-queue jobs left in 'running' state after a worker crash.",
+        )
 
     def handle(self, *args, **opts):
         stopping = {"flag": False}
@@ -93,6 +98,10 @@ class Command(BaseCommand):
 
         signal.signal(signal.SIGTERM, _stop)
         signal.signal(signal.SIGINT, _stop)
+
+        if opts["recover"]:
+            requeued = AIDraft.objects.filter(status="running").update(status="queued")
+            self.stdout.write(f"Recovered {requeued} stale AI job(s).")
 
         if opts["once"]:
             count = 0

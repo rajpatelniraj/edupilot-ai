@@ -1,0 +1,98 @@
+# EduPilot AI — Production Launch Runbook
+
+Everything needed to deploy EduPilot AI with **PostgreSQL 16**, **Gunicorn**, the **async AI worker**, **persistent media volume**, and **Caddy automatic HTTPS (Let's Encrypt)**.
+
+## 1. Prerequisites
+- A Linux VPS (Ubuntu 22.04/24.04 recommended, 1+ vCPU, 2 GB+ RAM) with **Docker** and **Docker Compose v2**.
+- A domain (e.g. `app.yourdomain.com`) with its DNS `A` (and optional `AAAA`) record pointing to the server IP, and ports `80` and `443` open.
+
+## 2. Generate Strong Secrets
+Run on the server (or locally with Python 3.12):
+
+```bash
+# SECRET_KEY (50+ chars random hex)
+python3 -c "import secrets; print('SECRET_KEY=' + secrets.token_hex(48))"
+
+# DB_PASSWORD
+python3 -c "import secrets; print('DB_PASSWORD=' + secrets.token_hex(32))"
+
+# ENCRYPTION_KEY (Fernet key for encrypting per-institute Razorpay credentials in DB)
+python3 -c "from cryptography.fernet import Fernet; print('ENCRYPTION_KEY=' + Fernet.generate_key().decode())"
+```
+
+## 3. Configure `backend/.env`
+Copy `backend/.env.example` to `backend/.env` and fill in the required keys:
+
+```bash
+cp backend/.env.example backend/.env
+chmod 600 backend/.env
+```
+
+Minimum required for HTTPS launch:
+- `SECRET_KEY`, `DB_PASSWORD`, `ENCRYPTION_KEY` (from step 2)
+- `HOSTS=app.yourdomain.com`
+- `SITE_DOMAIN=app.yourdomain.com`
+- `SITE_URL=https://app.yourdomain.com`
+- `ALLOW_SIGNUP=1` (keep `0` if you only want invite/admin-created institutes)
+- **Mandatory for Razorpay live KYC approval:**
+  - `BUSINESS_NAME=...`
+  - `SUPPORT_EMAIL=...`
+  - `SUPPORT_PHONE=...`
+  - `BUSINESS_ADDRESS=...`
+
+Optional integrations (turn on when ready):
+- **Email / Password Reset:** `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`, `EMAIL_HOST`, `EMAIL_PORT=587`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS=1`, `DEFAULT_FROM_EMAIL`
+- **OpenAI (AI Studio):** `OPENAI_API_KEY=...`, `AI_MODEL=gpt-4o-mini` (`AI_ASYNC=1` is automatically set by `compose.yaml`)
+- **Platform Razorpay Subscriptions:** `RZP_PLATFORM_KEY`, `RZP_PLATFORM_SECRET`, `RZP_PLATFORM_WEBHOOK`, `RZP_PLAN_BASIC`, `RZP_PLAN_PROFESSIONAL`, `RZP_PLAN_PREMIUM`, and set `ENABLE_LIVE_PAYMENTS=1` only after staging verification!
+  - Webhook URL: `https://app.yourdomain.com/hooks/razorpay/PLATFORM/`
+- **Per-institute Razorpay Course Fees:** Institute Owners enter credentials directly inside **Billing → Razorpay gateway settings (encrypted)** — no restart required!
+  - Webhook URL for institute ID `N`: `https://app.yourdomain.com/hooks/razorpay/N/`
+- **Twilio SMS / WhatsApp:** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_SMS_FROM`, `TWILIO_SMS_BODY`, `TWILIO_WHATSAPP_FROM`, `TWILIO_WHATSAPP_CONTENT_SID`
+  - Delivery webhook URL (auto-sent as `StatusCallback` when `SITE_URL` is set): `https://app.yourdomain.com/hooks/twilio/`
+
+## 4. Build, Migrate & Launch
+
+```bash
+docker compose --env-file backend/.env up -d --build
+docker compose --env-file backend/.env ps
+docker compose --env-file backend/.env logs -f web worker caddy
+```
+
+Create the Platform Administrator (`/admin/`):
+
+```bash
+docker compose --env-file backend/.env exec web python manage.py createsuperuser
+```
+
+Run Django production security check:
+
+```bash
+docker compose --env-file backend/.env exec web python manage.py check --deploy
+```
+
+## 5. Automated PostgreSQL Backups (Cron)
+Install `postgresql-client` (or run inside the `db` container), and run daily:
+
+```bash
+# Example using the db container directly:
+docker compose --env-file backend/.env exec -T db pg_dump -U campus --no-owner --no-acl campus | gzip > ~/campus-$(date +%Y%m%d).sql.gz
+
+# Or using backend/backup_postgres.py on a host with pg_dump:
+DATABASE_URL="postgres://campus:<DB_PASSWORD>@127.0.0.1:5432/campus" python3 backend/backup_postgres.py
+```
+
+Restore example:
+
+```bash
+gunzip -c campus-YYYYMMDD.sql.gz | docker compose --env-file backend/.env exec -T db psql -U campus campus
+```
+
+## 6. Post-Launch Smoke Checklist
+- [ ] `https://app.yourdomain.com/health/` returns `Ready`
+- [ ] `https://app.yourdomain.com/` loads landing page with valid HTTPS certificate and EN/हिन्दी toggle
+- [ ] `/privacy/`, `/terms/`, `/refund-policy/`, `/contact/` show real business contact details
+- [ ] `/robots.txt` and `/sitemap.xml` reference `https://app.yourdomain.com`
+- [ ] Owner signup/login, Batch, Student admission, Attendance, Manual Payment, Receipt Void, PDF upload, Exam marks, Enquiry conversion all succeed
+- [ ] Worker log shows `AI worker started.` and async AI drafts move from `queued` → `done`
+- [ ] Test Razorpay webhook (test mode) before switching `ENABLE_LIVE_PAYMENTS=1`
+- [ ] Verify backup archive restores cleanly into a separate empty database
