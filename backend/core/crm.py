@@ -15,7 +15,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from . import gateway, operations
-from .common import get_scope, safe_csv_cell, total_paid
+from .common import get_scope, paginate, safe_csv_cell, total_paid
 from .forms import (
     PHONE_RE,
     BatchForm,
@@ -305,10 +305,13 @@ def enquiries_page(r):
     status_filter = r.GET.get("status", "")
     if status_filter in ("New", "Follow-up", "Converted", "Closed"):
         qs = qs.filter(status=status_filter)
+    enq_page, enq_qs = paginate(r, qs, per_page=25)
     ctx.update(
         page="Enquiries",
         form=form,
-        enquiries=qs,
+        enquiries=enq_page,
+        page_obj=enq_page,
+        page_qs=enq_qs,
         status_filter=status_filter,
         statuses=["New", "Follow-up", "Converted", "Closed"],
     )

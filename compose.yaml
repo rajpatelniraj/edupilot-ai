@@ -1,6 +1,7 @@
 services:
   db:
     image: postgres:16
+    restart: unless-stopped
     environment:
       POSTGRES_DB: campus
       POSTGRES_USER: campus
@@ -12,10 +13,10 @@ services:
       interval: 5s
       timeout: 3s
       retries: 15
-  web:
+
+  migrate:
     build: .
     env_file: backend/.env
-    restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
@@ -23,10 +24,88 @@ services:
       PRODUCTION: "1"
       SECRET_KEY: ${SECRET_KEY:?required}
       HOSTS: ${HOSTS:?required}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set a Fernet key}
+      DATABASE_URL: postgres://campus:${DB_PASSWORD}@db:5432/campus
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    restart: "no"
+
+  web:
+    build: .
+    env_file: backend/.env
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PRODUCTION: "1"
+      SECRET_KEY: ${SECRET_KEY:?required}
+      HOSTS: ${HOSTS:?required}
+      SITE_URL: https://${SITE_DOMAIN:?required}
+      SITE_DOMAIN: ${SITE_DOMAIN:?required}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set a Fernet key}
+      AI_ASYNC: "1"
+      TRUSTED_PROXY_COUNT: "1"
       DATABASE_URL: postgres://campus:${DB_PASSWORD}@db:5432/campus
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       AI_MODEL: ${AI_MODEL:-gpt-4o-mini}
+    volumes:
+      - media:/app/backend/media
+    expose:
+      - "8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import os, urllib.request; host=os.environ['HOSTS'].split(',')[0].strip(); req=urllib.request.Request('http://127.0.0.1:8000/health/', headers={'Host': host, 'X-Forwarded-Proto': 'https'}); assert urllib.request.urlopen(req, timeout=3).read()==b'Ready'",
+        ]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  worker:
+    build: .
+    env_file: backend/.env
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PRODUCTION: "1"
+      SECRET_KEY: ${SECRET_KEY:?required}
+      HOSTS: ${HOSTS:?required}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set a Fernet key}
+      DATABASE_URL: postgres://campus:${DB_PASSWORD}@db:5432/campus
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-gpt-4o-mini}
+    volumes:
+      - media:/app/backend/media
+    command: ["python", "manage.py", "run_ai_worker"]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?required}
     ports:
-      - "127.0.0.1:8000:8000"
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
 volumes:
   pg:
+  media:
+  caddy_data:
+  caddy_config:

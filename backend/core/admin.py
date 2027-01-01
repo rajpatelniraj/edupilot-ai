@@ -14,6 +14,7 @@ from .models import (
     Event,
     Exam,
     ExamResult,
+    GatewayConfig,
     Hit,
     Holiday,
     Installment,
@@ -182,10 +183,17 @@ class EnquiryAdmin(admin.ModelAdmin):
     search_fields = ("name", "phone", "parent_name")
 
 
+@admin.register(GatewayConfig)
+class GatewayConfigAdmin(ReadOnlyAdmin):
+    list_display = ("id", "org", "key_id_masked", "is_complete", "updated_at")
+    exclude = ("key_secret_enc", "webhook_secret_enc")
+    search_fields = ("org__name", "key_id")
+
+
 @admin.register(AIDraft)
 class AIDraftAdmin(ReadOnlyAdmin):
-    list_display = ("id", "org", "batch", "task", "language", "by", "created")
-    list_filter = ("org", "task", "language")
+    list_display = ("id", "org", "batch", "task", "language", "status", "by", "created")
+    list_filter = ("org", "task", "language", "status")
     search_fields = ("output", "source_text")
 
 

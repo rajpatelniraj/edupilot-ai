@@ -17,7 +17,8 @@ from django.utils.timezone import now
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
-from .models import Checkout, Event, Institute, Payment, Student
+from . import crypto
+from .models import Checkout, Event, GatewayConfig, Institute, Payment, Student
 
 logger = logging.getLogger(__name__)
 PLANS = {"Basic": (499, 100), "Professional": (1499, 500), "Premium": (2999, 1500)}
@@ -29,6 +30,23 @@ class Problem(Exception):
 
 
 def config(scope):
+    if scope != "PLATFORM":
+        try:
+            org_id = int(scope)
+        except (TypeError, ValueError):
+            org_id = None
+        if org_id:
+            row = GatewayConfig.objects.filter(org_id=org_id).first()
+            if row and row.is_complete():
+                try:
+                    return (
+                        row.key_id,
+                        crypto.decrypt_secret(row.key_secret_enc),
+                        crypto.decrypt_secret(row.webhook_secret_enc),
+                    )
+                except crypto.CryptoError as e:
+                    logger.error("gateway_config_decrypt_error org=%s err=%s", org_id, e)
+                    return ("", "", "")
     prefix = f"RZP_{scope}_"
     return tuple(os.getenv(prefix + k, "") for k in ["KEY", "SECRET", "WEBHOOK"])
 

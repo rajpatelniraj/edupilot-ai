@@ -1,0 +1,11 @@
+{$SITE_DOMAIN} {
+  encode zstd gzip
+  reverse_proxy web:8000 {
+    header_up Host {host}
+    header_up X-Forwarded-Proto {scheme}
+  }
+  header {
+    X-Content-Type-Options nosniff
+    Referrer-Policy same-origin
+  }
+}

@@ -21,9 +21,32 @@ class Member(m.Model):
         choices=[(i, i) for i in ["Owner", "Teacher", "Parent", "Student"]],
     )
     child = m.ForeignKey("Student", null=True, blank=True, on_delete=m.CASCADE)
+    email_verified = m.BooleanField(default=False)
 
     def __str__(self):
         return self.user.username
+
+
+class GatewayConfig(m.Model):
+    org = m.OneToOneField(Institute, on_delete=m.CASCADE, related_name="gateway_config")
+    key_id = m.CharField(max_length=64, blank=True)
+    key_secret_enc = m.TextField(blank=True)
+    webhook_secret_enc = m.TextField(blank=True)
+    updated_by = m.ForeignKey(User, null=True, blank=True, on_delete=m.SET_NULL)
+    updated_at = m.DateTimeField(auto_now=True)
+
+    def key_id_masked(self):
+        if not self.key_id:
+            return ""
+        if len(self.key_id) <= 10:
+            return "***"
+        return self.key_id[:9] + "…" + self.key_id[-4:]
+
+    def is_complete(self):
+        return bool(self.key_id and self.key_secret_enc and self.webhook_secret_enc)
+
+    def __str__(self):
+        return f"GatewayConfig #{self.org_id}"
 
 
 class Batch(m.Model):
@@ -305,13 +328,16 @@ class Enquiry(m.Model):
 
 
 class AIDraft(m.Model):
+    STATUS = [(i, i) for i in ["queued", "running", "done", "failed"]]
     org = m.ForeignKey(Institute, on_delete=m.CASCADE)
     batch = m.ForeignKey(Batch, null=True, blank=True, on_delete=m.SET_NULL)
     by = m.ForeignKey(User, on_delete=m.PROTECT)
     task = m.CharField(max_length=40)
     language = m.CharField(max_length=15)
     source_text = m.TextField(max_length=4000)
-    output = m.TextField(max_length=10000)
+    output = m.TextField(max_length=10000, blank=True)
+    status = m.CharField(max_length=12, choices=STATUS, default="done")
+    error = m.CharField(max_length=200, blank=True)
     created = m.DateTimeField(auto_now_add=True)
 
     class Meta:

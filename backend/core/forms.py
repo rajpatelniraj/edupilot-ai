@@ -218,12 +218,16 @@ class EnquiryForm(forms.ModelForm):
 
 
 class Account(UserCreationForm):
+    email = forms.EmailField(required=False, label="Email (optional, for password reset)")
     role = forms.ChoiceField(choices=[(i, i) for i in ["Teacher", "Parent", "Student"]])
     child = forms.ModelChoiceField(
         queryset=Student.objects.none(),
         required=False,
         label="Linked student (parent or student login)",
     )
+
+    class Meta(UserCreationForm.Meta):
+        fields = ("username", "email")
 
     def clean(self):
         d = super().clean()

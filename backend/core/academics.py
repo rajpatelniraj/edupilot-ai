@@ -13,7 +13,7 @@ from django.utils import timezone as tz
 from django.views.decorators.http import require_POST
 
 from . import gateway
-from .common import get_scope, total_paid
+from .common import get_scope, paginate, total_paid
 from .forms import (
     AnnouncementForm,
     AssignmentForm,
@@ -359,7 +359,8 @@ def exams_page(r):
             )
             messages.success(r, "Exam created")
             return redirect("/app/Exams/")
-    exams = list(qs)
+    exam_page, exam_qs = paginate(r, qs, per_page=20)
+    exams = list(exam_page)
     if not ctx["staff"]:
         my_results = {
             x.exam_id: x
@@ -367,7 +368,7 @@ def exams_page(r):
         }
         for e in exams:
             e.my_result = my_results.get(e.pk)
-    ctx.update(page="Exams", exams=exams, form=form)
+    ctx.update(page="Exams", exams=exam_page, form=form, page_obj=exam_page, page_qs=exam_qs)
     return render(r, "exams.html", ctx)
 
 

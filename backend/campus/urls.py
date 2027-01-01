@@ -1,5 +1,12 @@
 from django.contrib import admin
-from django.contrib.auth.views import LogoutView, PasswordChangeView
+from django.contrib.auth.views import (
+    LogoutView,
+    PasswordChangeView,
+    PasswordResetCompleteView,
+    PasswordResetConfirmView,
+    PasswordResetDoneView,
+    PasswordResetView,
+)
 from django.urls import path
 from django.views.generic import TemplateView
 
@@ -10,6 +17,7 @@ urlpatterns = [
     path("health/", operations.ready),
     path("billing/action/", operations.action),
     path("hooks/razorpay/<str:scope>/", gateway.webhook),
+    path("hooks/twilio/", operations.twilio_webhook, name="twilio_webhook"),
     path("admin/", admin.site.urls),
     path("", v.home),
     path("privacy/", v.legal, {"slug": "privacy"}, name="privacy"),
@@ -27,6 +35,40 @@ urlpatterns = [
             template_name="auth.html", success_url="/", extra_context={"change": True}
         ),
     ),
+    path(
+        "password/reset/",
+        PasswordResetView.as_view(
+            template_name="auth_reset.html",
+            extra_context={"mode": "request"},
+        ),
+        name="password_reset",
+    ),
+    path(
+        "password/reset/done/",
+        PasswordResetDoneView.as_view(
+            template_name="auth_reset.html",
+            extra_context={"mode": "done"},
+        ),
+        name="password_reset_done",
+    ),
+    path(
+        "reset/<uidb64>/<token>/",
+        PasswordResetConfirmView.as_view(
+            template_name="auth_reset.html",
+            extra_context={"mode": "confirm"},
+        ),
+        name="password_reset_confirm",
+    ),
+    path(
+        "reset/done/",
+        PasswordResetCompleteView.as_view(
+            template_name="auth_reset.html",
+            extra_context={"mode": "complete"},
+        ),
+        name="password_reset_complete",
+    ),
+    path("verify-email/send/", v.send_email_verification, name="send_email_verification"),
+    path("verify-email/<str:token>/", v.verify_email, name="verify_email"),
     path("receipt/<int:pk>/", v.desk, {"page": "Receipt"}, name="receipt"),
     path("receipt/<int:pk>/void/", academics.void_payment, name="void_payment"),
     path("export/", v.desk, {"page": "Export"}),
@@ -63,6 +105,7 @@ urlpatterns = [
     path("app/Enquiries/", crm.enquiries_page, name="enquiries"),
     path("enquiry/<int:pk>/convert/", crm.convert_enquiry, name="convert_enquiry"),
     path("ai-draft/<int:pk>/action/", crm.ai_draft_action, name="ai_draft_action"),
+    path("ai-draft/<int:pk>/status/", v.ai_draft_status, name="ai_draft_status"),
     path("file/<str:kind>/<int:pk>/", academics.protected_file, name="protected_file"),
     path(
         "sw.js",

@@ -177,6 +177,9 @@ EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "1") == "1"
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "noreply@edupilot.local")
 
 SITE_URL = os.getenv("SITE_URL", "").rstrip("/")
+SITE_DOMAIN = os.getenv("SITE_DOMAIN", "")
+ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY", "")
+AI_ASYNC = os.getenv("AI_ASYNC", "0") == "1"
 BUSINESS_NAME = os.getenv("BUSINESS_NAME", "EduPilot AI")
 SUPPORT_EMAIL = os.getenv("SUPPORT_EMAIL", "")
 SUPPORT_PHONE = os.getenv("SUPPORT_PHONE", "")

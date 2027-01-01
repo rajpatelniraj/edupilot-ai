@@ -1,3 +1,6 @@
+import base64
+import hashlib
+import hmac
 import logging
 import os
 import re
@@ -5,16 +8,19 @@ import uuid
 from datetime import timedelta
 
 import requests
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import DatabaseError, connection, transaction
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils.timezone import now
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
+from . import crypto
 from . import gateway as g
-from .models import Checkout, Consent, Delivery, Event, Member, Student
+from .models import Checkout, Consent, Delivery, Event, GatewayConfig, Member, Student
 
 logger = logging.getLogger(__name__)
 
@@ -78,6 +84,8 @@ def notify(m, s, ch, token, kind="fee", custom_body=""):
         delivery.state = "failed"
     else:
         payload = {"From": sender, "To": "+91" + s.phone}
+        if settings.SITE_URL:
+            payload["StatusCallback"] = settings.SITE_URL + "/hooks/twilio/"
         if ch == "WhatsApp":
             payload.update(To="whatsapp:+91" + s.phone, ContentSid=template)
         else:
@@ -186,6 +194,51 @@ def action(r):
             if r.POST.get("agree") != "yes":
                 raise g.Problem("Confirm the billing terms.")
             g.start(m, plan=r.POST.get("plan", ""))
+        elif op == "save_gateway":
+            if not owner:
+                raise Http404
+            key_id = (r.POST.get("key_id") or "").strip()
+            key_secret = (r.POST.get("key_secret") or "").strip()
+            webhook_secret = (r.POST.get("webhook_secret") or "").strip()
+            if not re.fullmatch(r"rzp_(test|live)_[A-Za-z0-9]+", key_id):
+                raise g.Problem("Enter a valid Razorpay Key ID (rzp_test_... or rzp_live_...).")
+            existing_cfg = GatewayConfig.objects.filter(org=m.org).first()
+            try:
+                sec_enc = (
+                    crypto.encrypt_secret(key_secret)
+                    if key_secret
+                    else (existing_cfg.key_secret_enc if existing_cfg else "")
+                )
+                hook_enc = (
+                    crypto.encrypt_secret(webhook_secret)
+                    if webhook_secret
+                    else (existing_cfg.webhook_secret_enc if existing_cfg else "")
+                )
+            except crypto.CryptoError as e:
+                raise g.Problem(str(e))
+            if not sec_enc or not hook_enc:
+                raise g.Problem("Enter both Key Secret and Webhook Secret.")
+            GatewayConfig.objects.update_or_create(
+                org=m.org,
+                defaults=dict(
+                    key_id=key_id,
+                    key_secret_enc=sec_enc,
+                    webhook_secret_enc=hook_enc,
+                    updated_by=r.user,
+                ),
+            )
+            Event.objects.create(
+                org=m.org, actor=r.user, label="Razorpay credentials updated (encrypted)"
+            )
+            messages.success(r, "Razorpay credentials saved securely.")
+        elif op == "remove_gateway":
+            if not owner:
+                raise Http404
+            GatewayConfig.objects.filter(org=m.org).delete()
+            Event.objects.create(
+                org=m.org, actor=r.user, label="Razorpay credentials removed"
+            )
+            messages.success(r, "Stored Razorpay credentials removed.")
         elif op in ("bulk_send", "absent_alert"):
             if r.POST.get("agree") != "yes":
                 raise g.Problem("Confirm consent before sending alerts.")
@@ -288,7 +341,14 @@ def panel(ctx, students):
         token=uuid.uuid4(),
     )
     if owner:
+        gw_cfg = GatewayConfig.objects.filter(org=org).first()
         ctx.update(
+            gw_cfg=gw_cfg,
+            webhook_url=(
+                (settings.SITE_URL + f"/hooks/razorpay/{org.pk}/")
+                if settings.SITE_URL
+                else f"/hooks/razorpay/{org.pk}/"
+            ),
             consents=Consent.objects.filter(student__batch__org=org)
             .select_related("student")
             .order_by("-pk")[:15],
@@ -298,6 +358,66 @@ def panel(ctx, students):
             sms=all(messaging("SMS")),
             wa=all(messaging("WhatsApp")),
         )
+
+
+TWILIO_STATUS_ORDER = {
+    "pending": 0,
+    "accepted": 1,
+    "queued": 1,
+    "sending": 2,
+    "sent": 3,
+    "undelivered": 4,
+    "failed": 4,
+    "delivered": 5,
+}
+
+
+def twilio_signature(auth_token, url, params):
+    payload = url + "".join(f"{k}{params[k]}" for k in sorted(params.keys()))
+    digest = hmac.new(auth_token.encode("utf-8"), payload.encode("utf-8"), hashlib.sha1).digest()
+    return base64.b64encode(digest).decode("ascii")
+
+
+@csrf_exempt
+@require_POST
+def twilio_webhook(request):
+    auth_token = os.getenv("TWILIO_AUTH_TOKEN", "")
+    sig = request.headers.get("X-Twilio-Signature", "")
+    if not auth_token or not sig:
+        return HttpResponse(status=403)
+    full_url = (
+        settings.SITE_URL + request.get_full_path()
+        if settings.SITE_URL
+        else request.build_absolute_uri()
+    )
+    params = {k: request.POST.get(k, "") for k in request.POST.keys()}
+    expected = twilio_signature(auth_token, full_url, params)
+    if not hmac.compare_digest(expected, sig):
+        logger.warning("twilio_webhook_invalid_signature")
+        return HttpResponse(status=403)
+    sid = params.get("MessageSid", "")
+    status = params.get("MessageStatus", "").lower()
+    if not sid or status not in TWILIO_STATUS_ORDER:
+        return HttpResponse(status=400)
+    with transaction.atomic():
+        d = (
+            Delivery.objects.select_for_update()
+            .select_related("student__batch")
+            .filter(remote=sid)
+            .first()
+        )
+        if not d:
+            return HttpResponse(status=404)
+        current_rank = TWILIO_STATUS_ORDER.get(d.state, 0)
+        new_rank = TWILIO_STATUS_ORDER[status]
+        if new_rank >= current_rank:
+            d.state = status
+            d.save(update_fields=["state"])
+            Event.objects.create(
+                org_id=d.student.batch.org_id,
+                label=f"{d.channel} delivery #{d.pk} • {status}",
+            )
+    return HttpResponse(status=204)
 
 
 def local_study(content, task, lang):

@@ -24,5 +24,14 @@
 <button name="op" value="allow">Record consent</button><button name="op" value="revoke">Revoke</button><button name="op" value="send">Send reminder</button></form>
 <form method="post" action="/billing/action/" class="inline-actions bulk-box">{% csrf_token %}<select name="channel"><option>SMS</option><option>WhatsApp</option></select><label><input type="checkbox" name="agree" value="yes" required> Send to all opted-in defaulters (respects 24h limit)</label><button name="op" value="bulk_send">Send bulk fee reminders</button></form>
 {% for c in consents %}<div class="line">{{c.student}} · {{c.channel}} · {{c.allowed|yesno:"Opted in,Revoked"}} · {{c.created|date:"j M H:i"}}</div>{% endfor %}</details>
+<details><summary>Razorpay gateway settings (encrypted)</summary>
+<p>Store your institute’s own Razorpay credentials encrypted in the database — no server restart required. Webhook URL: <code>{{webhook_url}}</code></p>
+{% if gw_cfg and gw_cfg.is_complete %}<p><span class="badge badge-ok">Configured</span> Key ID: <code>{{gw_cfg.key_id_masked}}</code> · Updated {{gw_cfg.updated_at|date:"d M Y, H:i"}}</p>{% endif %}
+<form method="post" action="/billing/action/">{% csrf_token %}
+<label>Key ID<input name="key_id" placeholder="rzp_test_... or rzp_live_..." value="{% if gw_cfg %}{{gw_cfg.key_id}}{% endif %}" required></label>
+<label>Key Secret<input type="password" name="key_secret" autocomplete="new-password" placeholder="{% if gw_cfg and gw_cfg.key_secret_enc %}Saved (leave blank to keep){% else %}Enter Key Secret{% endif %}"></label>
+<label>Webhook Secret<input type="password" name="webhook_secret" autocomplete="new-password" placeholder="{% if gw_cfg and gw_cfg.webhook_secret_enc %}Saved (leave blank to keep){% else %}Enter Webhook Secret{% endif %}"></label>
+<div class="actions"><button name="op" value="save_gateway">Save credentials</button>{% if gw_cfg %}<button name="op" value="remove_gateway" class="btn-danger" formnovalidate>Remove stored keys</button>{% endif %}</div>
+</form></details>
 <details><summary>Recent activity</summary>{% for e in events %}<div class="line">{{e.label}} <small>{{e.actor|default:"Gateway"}} · {{e.created|date:"d M H:i"}}</small></div>{% empty %}No activity yet.{% endfor %}</details>
 {% endif %}</div>

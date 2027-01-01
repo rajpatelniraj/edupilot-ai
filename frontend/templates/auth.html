@@ -2,5 +2,11 @@
 
 <h1>{% if change %}Change password{% elif join %}Create your institute{% else %}Welcome back{% endif %}</h1>
 <form method="post">{% csrf_token %}{{form.as_div}}<button>{% if change %}Save password{% elif join %}Create workspace{% else %}Sign in →{% endif %}</button></form>
-<p>{% if change %}<a href="/">Back to dashboard</a>{% elif join %}<a href="/login/">Sign in instead</a> · <a href="/">← Home</a>{% else %}New here? <a href="/join/">Register your institute</a> · <a href="/">← Home</a>{% endif %}</p>
+{% if change %}
+<details class="void-box"><summary>Email &amp; verification</summary>
+<p>Add your email address to enable self-service password resets.</p>
+<form method="post" action="/verify-email/send/">{% csrf_token %}<label>Email<input type="email" name="email" value="{{user.email}}" required placeholder="you@institute.com"></label><button>Send verification link</button></form>
+</details>
+{% endif %}
+<p>{% if change %}<a href="/">Back to dashboard</a>{% elif join %}<a href="/login/">Sign in instead</a> · <a href="/">← Home</a>{% else %}New here? <a href="/join/">Register your institute</a> · <a href="/password/reset/">Forgot password?</a> · <a href="/">← Home</a>{% endif %}</p>
 {% if not change %}<p class="auth-legal"><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/refund-policy/">Refunds</a> · <a href="/contact/">Contact</a></p>{% endif %}</article></main>{% endblock %}

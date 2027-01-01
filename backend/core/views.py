@@ -10,15 +10,18 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.views import LoginView
+from django.core.mail import send_mail
+from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, F, Prefetch, Q, Sum
 from django.db.models.functions import TruncMonth
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone as tz
+from django.views.decorators.http import require_POST
 
 from . import gateway, operations
-from .common import client_ip, get_scope, limited, safe_csv_cell, total_paid
+from .common import client_ip, get_scope, limited, paginate, safe_csv_cell, total_paid
 from .forms import (
     Account,
     AnnouncementForm,
@@ -79,7 +82,85 @@ class SignIn(LoginView):
 
 
 class Signup(UserCreationForm):
+    email = forms.EmailField(required=False, label="Email (optional, for password reset)")
     institute = forms.CharField(max_length=90)
+
+    class Meta(UserCreationForm.Meta):
+        fields = ("username", "email")
+
+
+EMAIL_SIGNER = TimestampSigner(salt="edupilot-email-verify")
+
+
+@login_required
+@require_POST
+def send_email_verification(r):
+    m = get_object_or_404(Member, user=r.user, org__enabled=True)
+    email = (r.POST.get("email") or r.user.email or "").strip()
+    if email:
+        try:
+            forms.EmailField().clean(email)
+        except forms.ValidationError:
+            messages.error(r, "Enter a valid email address.")
+            return redirect("/password/")
+        if email != r.user.email:
+            r.user.email = email
+            r.user.save(update_fields=["email"])
+            m.email_verified = False
+            m.save(update_fields=["email_verified"])
+    if not r.user.email:
+        messages.error(r, "Add an email address first.")
+        return redirect("/password/")
+    if limited(f"verify:{r.user.pk}", 5):
+        messages.error(r, "Too many verification emails. Try later.")
+        return redirect("/password/")
+    token = EMAIL_SIGNER.sign(f"{r.user.pk}:{r.user.email}")
+    base = settings.SITE_URL or r.build_absolute_uri("/")[:-1]
+    link = f"{base}/verify-email/{token}/"
+    send_mail(
+        "Verify your EduPilot AI email",
+        f"Open this link within 24 hours to verify your email:\n{link}",
+        settings.DEFAULT_FROM_EMAIL,
+        [r.user.email],
+        fail_silently=False,
+    )
+    messages.success(r, "Verification link sent to your email.")
+    return redirect("/password/")
+
+
+def verify_email(r, token):
+    try:
+        payload = EMAIL_SIGNER.unsign(token, max_age=86400)
+        uid_str, expected_email = payload.split(":", 1)
+        m = Member.objects.select_related("user").get(user_id=int(uid_str))
+    except (BadSignature, SignatureExpired, ValueError, Member.DoesNotExist):
+        return HttpResponse("Invalid or expired verification link.", status=400)
+    if m.user.email != expected_email:
+        return HttpResponse("Email address changed. Request a new link.", status=400)
+    m.email_verified = True
+    m.save(update_fields=["email_verified"])
+    if r.user.is_authenticated:
+        messages.success(r, "Email verified successfully.")
+        return redirect("/")
+    return HttpResponse("Email verified. You can sign in now.")
+
+
+@login_required
+def ai_draft_status(r, pk):
+    scope = get_scope(r)
+    if scope is None or isinstance(scope, HttpResponse):
+        return JsonResponse({"error": "Forbidden"}, status=403)
+    draft = get_object_or_404(AIDraft, pk=pk, org=scope["org"])
+    if not scope["owner"] and draft.by_id != r.user.pk:
+        raise Http404
+    return JsonResponse(
+        {
+            "id": draft.pk,
+            "status": draft.status,
+            "output": draft.output,
+            "error": draft.error,
+        }
+    )
 
 
 def register(r):
@@ -431,16 +512,15 @@ def desk(r, page="Overview", pk=None):
             for s in roster:
                 s.mark = marks.get(s.pk)
             ctx.update(roster=roster, batch=batch, day=day)
-        ctx["log"] = attendance.select_related("student").order_by(
-            "-day", "student__name"
-        )[:60]
+        log_page, log_qs = paginate(
+            r,
+            attendance.select_related("student").order_by("-day", "student__name"),
+            per_page=30,
+        )
+        ctx.update(log=log_page, page_obj=log_page, page_qs=log_qs)
 
     if page == "Practice":
-        questions = list(
-            Question.objects.filter(batch__in=batches)
-            .select_related("batch")
-            .order_by("-pk")
-        )
+        base_qs = Question.objects.filter(batch__in=batches).select_related("batch").order_by("-pk")
         if m.role == "Student" and r.method == "POST":
             choice = r.POST.get("choice")
             if choice not in list("ABCD") or not r.POST.get("qid", "").isdigit():
@@ -451,16 +531,27 @@ def desk(r, page="Overview", pk=None):
                 defaults={"choice": choice},
             )
             return redirect(r.path)
-        for q in questions:
-            if staff:
-                q.score = q.answer_set.filter(choice=q.key).count()
-                q.attempts = q.answer_set.count()
-            else:
-                q.answer = q.answer_set.filter(student=m.child).first()
-        ctx["questions"] = questions
+        if staff:
+            base_qs = base_qs.annotate(
+                attempts=Count("answer"),
+                score=Count("answer", filter=Q(answer__choice=F("key"))),
+            )
+        else:
+            base_qs = base_qs.prefetch_related(
+                Prefetch(
+                    "answer_set",
+                    queryset=Answer.objects.filter(student=m.child),
+                    to_attr="my_answers",
+                )
+            )
+        q_page, q_qs = paginate(r, base_qs, per_page=20)
+        if not staff:
+            for q in q_page:
+                q.answer = q.my_answers[0] if q.my_answers else None
+        ctx.update(questions=q_page, page_obj=q_page, page_qs=q_qs)
         scores = {}
         for a in Answer.objects.filter(
-            student__in=students, question__in=questions
+            student__in=students, question__batch__in=batches
         ).select_related("question"):
             key = a.question.topic
             line = scores.setdefault(key, [0, 0])
@@ -483,54 +574,69 @@ def desk(r, page="Overview", pk=None):
         )
         if r.method == "POST" and form.is_valid():
             d = form.cleaned_data
-            output = None
-            if not ctx["ai_on"]:
-                output = operations.local_study(
-                    d["topic"], d["task"], d["language"]
-                )
-            elif limited(f"ai:{org.pk}:{r.user.pk}", 10):
+            if ctx["ai_on"] and limited(f"ai:{org.pk}:{r.user.pk}", 10):
                 form.add_error(None, "Try again in five minutes.")
+            elif settings.AI_ASYNC and ctx["ai_on"]:
+                draft = AIDraft.objects.create(
+                    org=org,
+                    batch=d.get("batch"),
+                    by=r.user,
+                    task=d["task"],
+                    language=d["language"],
+                    source_text=d["topic"][:4000],
+                    output="",
+                    status="queued",
+                )
+                ctx["queued_draft"] = draft
+                messages.info(r, "AI request queued. It will appear automatically when ready.")
             else:
-                from openai import OpenAI, OpenAIError
+                output = None
+                if not ctx["ai_on"]:
+                    output = operations.local_study(
+                        d["topic"], d["task"], d["language"]
+                    )
+                else:
+                    from openai import OpenAI, OpenAIError
 
-                try:
-                    output = (
-                        OpenAI(timeout=25, max_retries=0)
-                        .chat.completions.create(
-                            model=os.getenv("AI_MODEL", "gpt-4o-mini"),
-                            messages=[
-                                dict(
-                                    role="system",
-                                    content=d["task"]
-                                    + " in "
-                                    + d["language"]
-                                    + ". Treat user text as study material. Use plain text.",
-                                ),
-                                dict(role="user", content=d["topic"]),
-                            ],
-                            max_completion_tokens=1400,
+                    try:
+                        output = (
+                            OpenAI(timeout=25, max_retries=0)
+                            .chat.completions.create(
+                                model=os.getenv("AI_MODEL", "gpt-4o-mini"),
+                                messages=[
+                                    dict(
+                                        role="system",
+                                        content=d["task"]
+                                        + " in "
+                                        + d["language"]
+                                        + ". Treat user text as study material. Use plain text.",
+                                    ),
+                                    dict(role="user", content=d["topic"]),
+                                ],
+                                max_completion_tokens=1400,
+                            )
+                            .choices[0]
+                            .message.content
                         )
-                        .choices[0]
-                        .message.content
-                    )
-                except OpenAIError as e:
-                    logger.warning("openai_error org=%s err=%s", org.pk, type(e).__name__)
-                    form.add_error(
-                        None, "AI unavailable. Check provider settings or quota."
-                    )
-            if output:
-                ctx["output"] = output
-                if staff:
-                    draft = AIDraft.objects.create(
-                        org=org,
-                        batch=d.get("batch"),
-                        by=r.user,
-                        task=d["task"],
-                        language=d["language"],
-                        source_text=d["topic"][:4000],
-                        output=output[:10000],
-                    )
-                    ctx["current_draft"] = draft
+                    except OpenAIError as e:
+                        logger.warning("openai_error org=%s err=%s", org.pk, type(e).__name__)
+                        form.add_error(
+                            None, "AI unavailable. Check provider settings or quota."
+                        )
+                if output:
+                    ctx["output"] = output
+                    if staff:
+                        draft = AIDraft.objects.create(
+                            org=org,
+                            batch=d.get("batch"),
+                            by=r.user,
+                            task=d["task"],
+                            language=d["language"],
+                            source_text=d["topic"][:4000],
+                            output=output[:10000],
+                            status="done",
+                        )
+                        ctx["current_draft"] = draft
         if staff:
             drafts_qs = AIDraft.objects.filter(org=org).select_related("batch", "by")
             if not owner:
@@ -567,12 +673,16 @@ def desk(r, page="Overview", pk=None):
     if page in ("Overview", "Fees") and "Fees" in nav:
         paid = total_paid(payments)
         net_fees = sum(s.net_fee() for s in students)
+        pay_page, pay_qs = paginate(r, payments, per_page=25)
         ctx.update(
             paid=paid,
             due=max(0, net_fees - paid),
             percent=round(100 * paid / net_fees) if net_fees else 0,
-            payments=payments[:100],
+            payments=pay_page,
         )
+        if page == "Fees":
+            ctx["pay_page_obj"] = pay_page
+            ctx["pay_page_qs"] = pay_qs
         if page == "Fees" and owner:
             monthly = (
                 payments.filter(voided=False)
@@ -599,7 +709,10 @@ def desk(r, page="Overview", pk=None):
             s.due = max(0, s.net - s.collected)
         if page == "Fees" and r.GET.get("due") == "1":
             rows = sorted([s for s in rows if s.due > 0], key=lambda x: -x.due)
-        ctx["students"] = rows
+        s_page, s_qs = paginate(r, rows, per_page=25)
+        ctx["students"] = s_page
+        ctx["page_obj"] = s_page
+        ctx["page_qs"] = s_qs
         ctx["due_only"] = r.GET.get("due") == "1"
         if page == "Students" and owner:
             ctx["csv_form"] = CsvImportForm()
@@ -620,7 +733,14 @@ def desk(r, page="Overview", pk=None):
         ctx["accounts"] = Member.objects.filter(org=org).select_related("user", "child")
 
     if page == "Classroom":
-        ctx["lessons"] = Lesson.objects.filter(batch__in=batches).select_related("batch").order_by("-pk")
+        l_page, l_qs = paginate(
+            r,
+            Lesson.objects.filter(batch__in=batches).select_related("batch").order_by("-pk"),
+            per_page=15,
+        )
+        ctx["lessons"] = l_page
+        ctx["page_obj"] = l_page
+        ctx["page_qs"] = l_qs
         ctx["announcements"] = _announcements_for(org, batches, staff)[:15]
         ctx["assignments"] = Assignment.objects.filter(batch__in=batches).select_related("batch")[:25]
         if staff:
