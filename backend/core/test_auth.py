@@ -181,3 +181,75 @@ class AuthExtrasTests(TestCase):
             f"/auth/google/callback/?state={saved3['state']}&code=goodcode", follow=True
         )
         self.assertContains(denied, "No EduPilot AI account is linked")
+
+    def test_signup_requires_unique_email_and_sends_verification_otp(self):
+        # Blank email rejected on /join/
+        blank = self.anon.post(
+            "/join/",
+            {
+                "username": "newcoach1",
+                "email": "",
+                "password1": "SafeCoachPass#99",
+                "password2": "SafeCoachPass#99",
+                "institute": "No Email Institute",
+            },
+        )
+        self.assertEqual(blank.status_code, 200)
+        self.assertContains(blank, "This field is required")
+        self.assertFalse(User.objects.filter(username="newcoach1").exists())
+
+        # Duplicate email rejected (case-insensitive)
+        dup = self.anon.post(
+            "/join/",
+            {
+                "username": "newcoach2",
+                "email": "OWNER@AUTH.TEST",
+                "password1": "SafeCoachPass#99",
+                "password2": "SafeCoachPass#99",
+                "institute": "Dup Email Institute",
+            },
+        )
+        self.assertEqual(dup.status_code, 200)
+        self.assertContains(dup, "already exists")
+        self.assertFalse(User.objects.filter(username="newcoach2").exists())
+
+        # Valid signup creates unverified institute owner, sends hashed verify OTP, redirects to verify screen
+        ok = self.anon.post(
+            "/join/",
+            {
+                "username": "newcoach3",
+                "email": "FreshOwner@Academy.TEST",
+                "password1": "SafeCoachPass#99",
+                "password2": "SafeCoachPass#99",
+                "institute": "Fresh Academy",
+            },
+        )
+        self.assertRedirects(ok, "/verify-email/otp/")
+        user = User.objects.get(username="newcoach3")
+        self.assertEqual(user.email, "freshowner@academy.test")
+        member = Member.objects.get(user=user)
+        self.assertFalse(member.email_verified)
+        self.assertEqual(len(mail.outbox), 1)
+        code = re.search(r"code is:\s*(\d{6})", mail.outbox[0].body).group(1)
+        otp = EmailOTP.objects.get(user=user, purpose="verify")
+        self.assertNotEqual(otp.code_hash, code)
+
+        # Wrong code fails; resend invalidates old code and sends new code
+        wrong = "000000" if code != "000000" else "999999"
+        bad = self.anon.post("/verify-email/otp/", {"code": wrong})
+        self.assertEqual(bad.status_code, 200)
+        self.assertContains(bad, "Incorrect code")
+
+        mail.outbox.clear()
+        resent = self.anon.post("/verify-email/otp/resend/")
+        self.assertRedirects(resent, "/verify-email/otp/")
+        self.assertEqual(len(mail.outbox), 1)
+        new_code = re.search(r"code is:\s*(\d{6})", mail.outbox[0].body).group(1)
+        otp.refresh_from_db()
+        self.assertTrue(otp.used)
+
+        # Verify with latest code marks email verified and redirects to dashboard
+        verified = self.anon.post("/verify-email/otp/", {"code": new_code})
+        self.assertRedirects(verified, "/")
+        member.refresh_from_db()
+        self.assertTrue(member.email_verified)

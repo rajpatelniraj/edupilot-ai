@@ -3,13 +3,13 @@
   <div class="auth-brand-panel no-print">
     <a class="auth-brand-logo" href="/"><img src="{% static 'icon.svg' %}" alt="EduPilot AI" width="40" height="40"><span>EduPilot <span class="auth-pill">AI</span></span></a>
     <div class="auth-brand-copy">
-      <span class="auth-eyebrow">Passwordless Login</span>
-      <h2>Sign In Fast With A 6-Digit Email Code.</h2>
-      <p>One-time login codes are cryptographically hashed, expire in 10 minutes, and automatically lock after 5 wrong guesses.</p>
+      <span class="auth-eyebrow">{% if step == 'verify_email' %}Email Verification{% else %}Passwordless Login{% endif %}</span>
+      <h2>{% if step == 'verify_email' %}Verify Your Email With A 6-Digit Code.{% else %}Sign In Fast With A 6-Digit Email Code.{% endif %}</h2>
+      <p>One-time codes are cryptographically hashed, expire in 10 minutes, and automatically lock after 5 wrong guesses.</p>
       <div class="auth-feature-grid">
-        <div class="auth-feat-pill"><span>✓</span>No Password Required</div>
+        <div class="auth-feat-pill"><span>✓</span>{% if step == 'verify_email' %}Protects Password Resets &amp; OTP Login{% else %}No Password Required{% endif %}</div>
         <div class="auth-feat-pill"><span>✓</span>HMAC-SHA256 Hashed Single-Use Code</div>
-        <div class="auth-feat-pill"><span>✓</span>Auto-Verifies Your Email Address</div>
+        <div class="auth-feat-pill"><span>✓</span>{% if step == 'verify_email' %}Unlocks Google Sign-In Matching{% else %}Auto-Verifies Your Email Address{% endif %}</div>
       </div>
     </div>
     <div class="auth-brand-foot">EduPilot AI · Zero-Trust Authentication</div>
@@ -19,24 +19,30 @@
     <article class="auth-card">
       <a class="logo auth-mobile-logo" href="/" style="color:var(--ink)"><img src="{% static 'icon.svg' %}" alt="EduPilot AI logo">EduPilot <i>AI</i></a>
 
+      {% if step != 'verify_email' %}
       <nav class="auth-tabs no-print" aria-label="Account access">
         <a class="auth-tab is-active" href="/login/">Sign In</a>
         <a class="auth-tab" href="/join/">Sign Up</a>
         <a class="auth-tab" href="/password/reset/">Forgot?</a>
       </nav>
+      {% endif %}
 
       {% for msg in messages %}<div class="alert alert-{{msg.tags|default:'info'}}" role="{% if 'error' in msg.tags %}alert{% else %}status{% endif %}"><span>{{msg}}</span><button type="button" class="alert-close" aria-label="Dismiss notification">×</button></div>{% endfor %}
 
       <div class="auth-head">
-        <h1>{% if step == 'verify' %}Enter Login Code{% else %}Email OTP Sign In{% endif %}</h1>
+        <h1>{% if step == 'verify_email' %}Verify Your Email{% elif step == 'verify' %}Enter Login Code{% else %}Email OTP Sign In{% endif %}</h1>
         <p class="auth-sub">
-          {% if step == 'verify' %}Enter the 6-digit code sent to your email. Codes expire in 10 minutes.
+          {% if step == 'verify_email' %}Enter the 6-digit verification code we sent to confirm your institute email. Codes expire in 10 minutes.
+          {% elif step == 'verify' %}Enter the 6-digit code sent to your email. Codes expire in 10 minutes.
           {% else %}We’ll email a 6-digit one-time login code to your linked account email.{% endif %}
         </p>
+        {% if step == 'verify_email' and verify_email %}
+        <div class="auth-target-email">{{verify_email}}</div>
+        {% endif %}
       </div>
 
       <form method="post" class="auth-form">{% csrf_token %}{{form.as_div}}
-        <button class="auth-submit">{% if step == 'verify' %}Verify &amp; Sign In →{% else %}Send 6-Digit Code →{% endif %}</button>
+        <button class="auth-submit">{% if step == 'verify_email' %}Verify Email →{% elif step == 'verify' %}Verify &amp; Sign In →{% else %}Send 6-Digit Code →{% endif %}</button>
       </form>
 
       <div class="auth-note">
@@ -45,12 +51,18 @@
 
       <div class="auth-divider"><span>Quick Links</span></div>
       <div class="auth-quick-links">
+        {% if step == 'verify_email' %}
+        <form method="post" action="/verify-email/otp/resend/">{% csrf_token %}<button class="btn-sm btn-outline-app" type="submit">Resend Code</button></form>
+        <a class="btn-sm btn-outline-app" href="/password/">Change Email</a>
+        <a class="btn-sm btn-outline-app" href="/">Verify Later →</a>
+        {% else %}
         {% if step == 'verify' %}
         <a class="btn-sm btn-outline-app" href="/login/otp/">Resend Code</a>
         {% endif %}
         <a class="btn-sm btn-outline-app" href="/login/">Password Login</a>
         <a class="btn-sm btn-outline-app" href="/auth/google/">Google Login</a>
         <a class="btn-sm btn-outline-app" href="/">← Home</a>
+        {% endif %}
       </div>
       <p class="auth-legal"><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/refund-policy/">Refunds</a> · <a href="/contact/">Contact</a></p>
     </article>

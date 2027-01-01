@@ -287,6 +287,9 @@ progress::-moz-progress-bar{background:linear-gradient(90deg,#1f7d5f,#9bce55);bo
 .auth-divider span{position:relative;background:var(--card);padding:0 10px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
 .auth-quick-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .auth-quick-links .btn-sm{flex:1 1 auto}
+.auth-quick-links form{display:flex;flex:1 1 auto;margin:0}
+.auth-quick-links button.btn-sm{width:100%}
+.auth-target-email{display:inline-flex;align-items:center;margin-top:10px;padding:6px 12px;border-radius:999px;background:rgba(20,102,79,.08);border:1px solid var(--line);color:var(--green);font-size:13px;font-weight:700;word-break:break-all}
 .auth-alt-btns{display:grid;gap:9px;margin-bottom:4px}
 .btn-google,.btn-otp-alt{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:44px;height:44px;padding:0 16px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:650;text-transform:capitalize;transition:border-color .16s ease,background .16s ease,transform .16s ease,box-shadow .16s ease}
 .btn-google:hover,.btn-otp-alt:hover{border-color:var(--green);background:var(--bg);transform:translateY(-1px);box-shadow:0 6px 14px rgba(16,47,41,.08)}

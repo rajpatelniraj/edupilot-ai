@@ -58,6 +58,57 @@ def _decode_jwt_payload(id_token):
     return json.loads(base64.urlsafe_b64decode(b64.encode("ascii")).decode("utf-8"))
 
 
+def issue_email_otp(user, email, purpose="login"):
+    """Create a single-use HMAC-SHA256 hashed 6-digit OTP and email it."""
+    email = email.strip().lower()
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    with transaction.atomic():
+        EmailOTP.objects.filter(user=user, purpose=purpose, used=False).update(used=True)
+        otp = EmailOTP.objects.create(
+            user=user,
+            email=email,
+            code_hash="pending",
+            purpose=purpose,
+            expires_at=tz.now() + timedelta(minutes=OTP_TTL_MINUTES),
+        )
+        otp.code_hash = _hash_otp(otp.pk, code)
+        otp.save(update_fields=["code_hash"])
+    if purpose == "verify":
+        subject = "Verify your EduPilot AI email"
+        body = (
+            f"Welcome to EduPilot AI! Your 6-digit email verification code is: {code}\n\n"
+            f"It expires in {OTP_TTL_MINUTES} minutes. "
+            "If you did not create this account, you can safely ignore this email."
+        )
+    else:
+        subject = "Your EduPilot AI login code"
+        body = (
+            f"Your 6-digit sign-in code is: {code}\n\n"
+            f"It expires in {OTP_TTL_MINUTES} minutes. "
+            "If you did not request this, you can safely ignore this email."
+        )
+    send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [email], fail_silently=False)
+    logger.info("email_otp_sent user=%s purpose=%s", user.pk, purpose)
+    return otp
+
+
+class VerifyOTPForm(forms.Form):
+    code = forms.RegexField(
+        regex=r"^[0-9]{6}$",
+        label="6-Digit Verification Code",
+        error_messages={"invalid": "Enter the 6-digit numeric code from your email."},
+        widget=forms.TextInput(
+            attrs={
+                "inputmode": "numeric",
+                "autocomplete": "one-time-code",
+                "maxlength": "6",
+                "placeholder": "000000",
+                "class": "otp-input",
+            }
+        ),
+    )
+
+
 class OTPRequestForm(forms.Form):
     email = forms.EmailField(
         label="Email Address",
@@ -121,32 +172,7 @@ def otp_request(r):
                 user = matches[0]
                 member = Member.objects.select_related("org").filter(user=user).first()
                 if member and member.org.enabled:
-                    code = f"{secrets.randbelow(1_000_000):06d}"
-                    with transaction.atomic():
-                        EmailOTP.objects.filter(
-                            user=user, purpose="login", used=False
-                        ).update(used=True)
-                        otp = EmailOTP.objects.create(
-                            user=user,
-                            email=email,
-                            code_hash="pending",
-                            purpose="login",
-                            expires_at=tz.now() + timedelta(minutes=OTP_TTL_MINUTES),
-                        )
-                        otp.code_hash = _hash_otp(otp.pk, code)
-                        otp.save(update_fields=["code_hash"])
-                    send_mail(
-                        "Your EduPilot AI login code",
-                        (
-                            f"Your 6-digit sign-in code is: {code}\n\n"
-                            f"It expires in {OTP_TTL_MINUTES} minutes. "
-                            "If you did not request this, you can safely ignore this email."
-                        ),
-                        settings.DEFAULT_FROM_EMAIL,
-                        [email],
-                        fail_silently=False,
-                    )
-                    logger.info("email_otp_sent user=%s", user.pk)
+                    issue_email_otp(user, email, purpose="login")
             elif len(matches) > 1:
                 logger.warning("email_otp_ambiguous_email")
             r.session["otp_email"] = email
@@ -232,6 +258,92 @@ def otp_verify(r):
         "auth_otp.html",
         dict(form=form, step="verify", google_on=google_enabled()),
     )
+
+
+@login_required
+def verify_email_otp(r):
+    member = get_object_or_404(Member, user=r.user, org__enabled=True)
+    email = (r.user.email or "").strip().lower()
+    if not email:
+        messages.error(r, "Add an email address first to verify your account.")
+        return redirect("/password/")
+    if member.email_verified:
+        messages.info(r, "Your email address is already verified.")
+        return redirect("/")
+    form = VerifyOTPForm(r.POST or None)
+    if r.method == "POST":
+        if limited("otp-vfy-ip:" + client_ip(r), 20):
+            messages.error(r, "Too many attempts. Try again in five minutes.")
+            return render(
+                r,
+                "auth_otp.html",
+                dict(form=form, step="verify_email", verify_email=email),
+                status=429,
+            )
+        if form.is_valid():
+            code = form.cleaned_data["code"].strip()
+            with transaction.atomic():
+                otp = (
+                    EmailOTP.objects.select_for_update()
+                    .filter(user=r.user, email=email, purpose="verify", used=False)
+                    .first()
+                )
+                if not otp or otp.expires_at < tz.now():
+                    if otp:
+                        otp.used = True
+                        otp.save(update_fields=["used"])
+                    form.add_error("code", "Code is invalid or expired. Click Resend Code.")
+                elif otp.attempts >= OTP_MAX_ATTEMPTS:
+                    otp.used = True
+                    otp.save(update_fields=["used"])
+                    form.add_error("code", "Too many wrong attempts. Click Resend Code.")
+                elif not hmac.compare_digest(_hash_otp(otp.pk, code), otp.code_hash):
+                    otp.attempts += 1
+                    if otp.attempts >= OTP_MAX_ATTEMPTS:
+                        otp.used = True
+                    otp.save(update_fields=["attempts", "used"])
+                    form.add_error("code", "Incorrect code. Check your email and retry.")
+                else:
+                    otp.used = True
+                    otp.save(update_fields=["used"])
+                    member.email_verified = True
+                    member.save(update_fields=["email_verified"])
+                    Event.objects.create(
+                        org=member.org,
+                        actor=r.user,
+                        label="Email verified via OTP",
+                    )
+                    messages.success(r, "Email verified successfully! Welcome to EduPilot AI.")
+                    return redirect("/")
+    return render(
+        r,
+        "auth_otp.html",
+        dict(form=form, step="verify_email", verify_email=email),
+    )
+
+
+@login_required
+@require_POST
+def resend_verify_otp(r):
+    member = get_object_or_404(Member, user=r.user, org__enabled=True)
+    email = (r.user.email or "").strip().lower()
+    if not email:
+        messages.error(r, "Add an email address first.")
+        return redirect("/password/")
+    if member.email_verified:
+        messages.info(r, "Your email is already verified.")
+        return redirect("/")
+    if limited(f"otp-res-u:{r.user.pk}", 4) or limited("otp-res-ip:" + client_ip(r), 10):
+        messages.error(r, "Too many OTP requests. Try again in five minutes.")
+        return redirect("verify_email_otp")
+    try:
+        issue_email_otp(r.user, email, purpose="verify")
+    except Exception:
+        logger.exception("signup_verify_otp_resend_failed user=%s", r.user.pk)
+        messages.error(r, "Could not send verification email right now. Please retry shortly.")
+        return redirect("verify_email_otp")
+    messages.success(r, f"A fresh 6-digit verification code has been sent to {email}.")
+    return redirect("verify_email_otp")
 
 
 def _google_redirect_uri(r):

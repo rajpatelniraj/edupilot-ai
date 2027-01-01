@@ -9,6 +9,7 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.models import User
 from django.contrib.auth.views import LoginView
 from django.core.mail import send_mail
 from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
@@ -89,11 +90,30 @@ class SignIn(LoginView):
 
 
 class Signup(UserCreationForm):
-    email = forms.EmailField(required=False, label="Email (optional, for password reset)")
-    institute = forms.CharField(max_length=90)
+    email = forms.EmailField(
+        required=True,
+        label="Email Address",
+        help_text="Required. We’ll send a 6-digit verification code right after creating your institute.",
+    )
+    institute = forms.CharField(max_length=90, label="Institute Name")
 
     class Meta(UserCreationForm.Meta):
         fields = ("username", "email")
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError(
+                "An account with this email already exists. Sign in or use another email."
+            )
+        return email
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.email = self.cleaned_data["email"]
+        if commit:
+            user.save()
+        return user
 
 
 EMAIL_SIGNER = TimestampSigner(salt="edupilot-email-verify")
@@ -186,7 +206,21 @@ def register(r):
                     role="Owner",
                 )
             login(r, user)
-            return redirect("/")
+            from .auth_extras import issue_email_otp
+
+            try:
+                issue_email_otp(user, user.email, purpose="verify")
+                messages.success(
+                    r,
+                    f"Institute created! Enter the 6-digit OTP sent to {user.email} to verify your email.",
+                )
+            except Exception:
+                logger.exception("signup_verify_otp_failed user=%s", user.pk)
+                messages.warning(
+                    r,
+                    "Institute created, but we could not send the OTP right now. Click Resend Code below.",
+                )
+            return redirect("verify_email_otp")
     return render(r, "auth.html", dict(form=f, join=True))
 
 

@@ -67,6 +67,9 @@
       <details class="void-box"><summary>Email &amp; Verification {% if user.email %}{% if user.member.email_verified %}<span class="badge badge-ok">Verified</span>{% else %}<span class="badge badge-warn">Unverified</span>{% endif %}{% endif %}</summary>
       <p>Add your email address to enable Email OTP login and password resets.</p>
       <form method="post" action="/verify-email/send/" class="auth-form">{% csrf_token %}<label>Email<input type="email" name="email" value="{{user.email}}" required placeholder="you@institute.com"></label><button>Send Verification Link</button></form>
+      {% if user.email and not user.member.email_verified %}
+      <p style="margin-top:8px"><a class="btn-sm btn-outline-app" href="/verify-email/otp/">Verify With 6-Digit OTP →</a></p>
+      {% endif %}
       </details>
       <details class="void-box"><summary>Google Account {% if user.member.google_sub %}<span class="badge badge-ok">Linked</span>{% else %}<span class="badge">Not Linked</span>{% endif %}</summary>
       {% if user.member.google_sub %}

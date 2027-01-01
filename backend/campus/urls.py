@@ -72,6 +72,8 @@ urlpatterns = [
         ),
         name="password_reset_complete",
     ),
+    path("verify-email/otp/", auth_extras.verify_email_otp, name="verify_email_otp"),
+    path("verify-email/otp/resend/", auth_extras.resend_verify_otp, name="resend_verify_otp"),
     path("verify-email/send/", v.send_email_verification, name="send_email_verification"),
     path("verify-email/<str:token>/", v.verify_email, name="verify_email"),
     path("receipt/<int:pk>/", v.desk, {"page": "Receipt"}, name="receipt"),
