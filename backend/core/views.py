@@ -93,12 +93,16 @@ class Signup(UserCreationForm):
     email = forms.EmailField(
         required=True,
         label="Email Address",
-        help_text="Required. We’ll send a 6-digit verification code right after creating your institute.",
     )
     institute = forms.CharField(max_length=90, label="Institute Name")
 
     class Meta(UserCreationForm.Meta):
         fields = ("username", "email")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.help_text = ""
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
