@@ -24,6 +24,8 @@
         <a class="auth-tab is-active" href="/password/reset/">Forgot?</a>
       </nav>
 
+      {% for msg in messages %}<div class="alert alert-{{msg.tags|default:'info'}}" role="{% if 'error' in msg.tags %}alert{% else %}status{% endif %}"><span>{{msg}}</span><button type="button" class="alert-close" aria-label="Dismiss notification">×</button></div>{% endfor %}
+
       {% if mode == 'request' %}
       <div class="auth-head">
         <h1>Reset Password</h1>

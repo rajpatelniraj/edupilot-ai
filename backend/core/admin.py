@@ -10,6 +10,7 @@ from .models import (
     Checkout,
     Consent,
     Delivery,
+    EmailOTP,
     Enquiry,
     Event,
     Exam,
@@ -49,13 +50,22 @@ class InstituteAdmin(admin.ModelAdmin):
 
 @admin.register(Member)
 class Members(ReadOnlyAdmin):
-    list_display = ("user", "org", "role", "child")
-    list_filter = ("role", "org")
-    search_fields = ("user__username", "org__name")
+    list_display = ("user", "org", "role", "child", "email_verified")
+    list_filter = ("role", "org", "email_verified")
+    search_fields = ("user__username", "user__email", "org__name")
+    exclude = ("google_sub",)
     list_select_related = ("user", "org", "child")
 
     def has_delete_permission(self, request, obj=None):
         return request.user.is_superuser
+
+
+@admin.register(EmailOTP)
+class EmailOTPAdmin(ReadOnlyAdmin):
+    list_display = ("id", "user", "email", "purpose", "attempts", "used", "expires_at", "created")
+    list_filter = ("purpose", "used", "created")
+    search_fields = ("user__username", "email")
+    exclude = ("code_hash",)
 
 
 @admin.register(Batch)

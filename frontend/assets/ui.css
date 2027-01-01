@@ -287,6 +287,12 @@ progress::-moz-progress-bar{background:linear-gradient(90deg,#1f7d5f,#9bce55);bo
 .auth-divider span{position:relative;background:var(--card);padding:0 10px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
 .auth-quick-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .auth-quick-links .btn-sm{flex:1 1 auto}
+.auth-alt-btns{display:grid;gap:9px;margin-bottom:4px}
+.btn-google,.btn-otp-alt{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:44px;height:44px;padding:0 16px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:650;text-transform:capitalize;transition:border-color .16s ease,background .16s ease,transform .16s ease,box-shadow .16s ease}
+.btn-google:hover,.btn-otp-alt:hover{border-color:var(--green);background:var(--bg);transform:translateY(-1px);box-shadow:0 6px 14px rgba(16,47,41,.08)}
+.btn-google .badge{margin-left:auto;font-size:10px}
+.otp-input{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:22px!important;font-weight:750;letter-spacing:.35em;text-align:center}
+.auth-note{margin-top:14px;padding:10px 12px;border-radius:10px;background:rgba(20,102,79,.06);border:1px solid var(--line);font-size:12.5px;color:var(--mute);line-height:1.45}
 .auth-mobile-logo{display:none;margin-bottom:18px}
 
 /* Mobile Sidebar Backdrop */

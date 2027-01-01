@@ -22,9 +22,28 @@ class Member(m.Model):
     )
     child = m.ForeignKey("Student", null=True, blank=True, on_delete=m.CASCADE)
     email_verified = m.BooleanField(default=False)
+    google_sub = m.CharField(max_length=80, blank=True, null=True, unique=True)
 
     def __str__(self):
         return self.user.username
+
+
+class EmailOTP(m.Model):
+    PURPOSE = [("login", "Login"), ("verify", "Verify")]
+    user = m.ForeignKey(User, on_delete=m.CASCADE)
+    email = m.EmailField()
+    code_hash = m.CharField(max_length=64)
+    purpose = m.CharField(max_length=12, choices=PURPOSE, default="login")
+    attempts = m.PositiveSmallIntegerField(default=0)
+    used = m.BooleanField(default=False)
+    created = m.DateTimeField(auto_now_add=True)
+    expires_at = m.DateTimeField()
+
+    class Meta:
+        ordering = ["-pk"]
+
+    def __str__(self):
+        return f"OTP #{self.pk} · {self.purpose} · {'used' if self.used else 'open'}"
 
 
 class GatewayConfig(m.Model):

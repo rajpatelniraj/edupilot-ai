@@ -75,6 +75,13 @@ class Headers:
 class SignIn(LoginView):
     template_name = "auth.html"
 
+    def get_context_data(self, **kwargs):
+        from .auth_extras import google_enabled
+
+        ctx = super().get_context_data(**kwargs)
+        ctx["google_on"] = google_enabled()
+        return ctx
+
     def post(self, r, *a, **kw):
         if limited("login:" + client_ip(r), 25):
             return HttpResponse("Try again in five minutes", status=429)

@@ -10,7 +10,7 @@ from django.contrib.auth.views import (
 from django.urls import path
 from django.views.generic import TemplateView
 
-from core import academics, crm, gateway, operations
+from core import academics, auth_extras, crm, gateway, operations
 from core import views as v
 
 urlpatterns = [
@@ -27,6 +27,11 @@ urlpatterns = [
     path("robots.txt", v.robots),
     path("sitemap.xml", v.sitemap),
     path("login/", v.SignIn.as_view()),
+    path("login/otp/", auth_extras.otp_request, name="otp_request"),
+    path("login/otp/verify/", auth_extras.otp_verify, name="otp_verify"),
+    path("auth/google/", auth_extras.google_start, name="google_start"),
+    path("auth/google/callback/", auth_extras.google_callback, name="google_callback"),
+    path("auth/google/unlink/", auth_extras.google_unlink, name="google_unlink"),
     path("join/", v.register),
     path("logout/", LogoutView.as_view()),
     path(
