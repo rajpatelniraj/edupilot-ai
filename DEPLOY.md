@@ -21,7 +21,13 @@ python3 -c "from cryptography.fernet import Fernet; print('ENCRYPTION_KEY=' + Fe
 ```
 
 ## 3. Configure `backend/.env`
-Copy `backend/.env.example` to `backend/.env` and fill in the required keys:
+Recommended (auto-generates strong `SECRET_KEY`, `DB_PASSWORD`, and `ENCRYPTION_KEY` without overwriting an existing file):
+
+```bash
+python3 backend/init_env.py --domain app.yourdomain.com --email support@yourdomain.com --business "Your Institute Name"
+```
+
+Or copy `backend/.env.example` manually:
 
 ```bash
 cp backend/.env.example backend/.env
