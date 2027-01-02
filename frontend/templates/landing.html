@@ -1,19 +1,29 @@
 {% extends "base.html" %}{% load static %}
 {% block title %}EduPilot AI · Smart Workspace for Coaching Institutes{% endblock %}
 {% block head %}
-<meta name="description" content="Manage batches, admissions, daily attendance, fees, printable receipts, classroom notes, MCQ practice, WhatsApp reminders, and bilingual AI study tools in one workspace.">
+<meta name="description" content="Manage batches, admissions, daily attendance graphs, fees, Excel exports, printable receipts, classroom notes, MCQ practice, WhatsApp reminders, and bilingual AI study tools in one workspace.">
+<meta name="keywords" content="coaching institute software India, tuition management app, attendance tracker, fee receipt software, JEE NEET coaching ERP, batch management, MCQ test platform, AI study studio Hindi English, EduPilot AI">
+<meta name="author" content="EduPilot AI">
+<meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="{{canonical_url}}">
+<meta property="og:site_name" content="EduPilot AI">
+<meta property="og:locale" content="en_IN">
+<meta property="og:locale:alternate" content="hi_IN">
 <meta property="og:title" content="EduPilot AI · Smart Workspace for Coaching Institutes">
-<meta property="og:description" content="Replace scattered registers with one portal for Owners, Teachers, Students, and Parents — attendance, fees, receipts, MCQs, and bilingual AI study tools.">
+<meta property="og:description" content="Replace scattered registers with one portal for Owners, Teachers, Students, and Parents — attendance graphs, fees, Excel exports, receipts, MCQs, and bilingual AI study tools.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{{canonical_url}}">
 {% static 'og-cover.jpg' as og_img_path %}
 <meta property="og:image" content="{{site_origin}}{{og_img_path}}">
+<meta property="og:image:width" content="{{og_width}}">
+<meta property="og:image:height" content="{{og_height}}">
 <meta property="og:image:alt" content="EduPilot AI smart workspace preview for Indian coaching institutes">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="EduPilot AI · Smart Workspace for Coaching Institutes">
-<meta name="twitter:description" content="Batches, attendance, fees, printable receipts, MCQ practice, and English / हिन्दी AI Studio in one calm workspace.">
+<meta name="twitter:description" content="Batches, attendance graphs, fees, Excel exports, printable receipts, MCQ practice, and English / हिन्दी AI Studio in one calm workspace.">
 <meta name="twitter:image" content="{{site_origin}}{{og_img_path}}">
+<meta name="twitter:image:alt" content="EduPilot AI smart workspace preview for Indian coaching institutes">
+<script type="application/ld+json">{{json_ld|safe}}</script>
 <meta name="csrf-token" content="{{csrf_token_value}}">
 <link rel="stylesheet" href="{% static 'landing.css' %}">
 <script defer src="{% static 'landing.js' %}"></script>

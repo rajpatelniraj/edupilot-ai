@@ -1,6 +1,14 @@
 {% extends "base.html" %}{% load static %}
 {% block title %}{{title}} · EduPilot AI{% endblock %}
 {% block head %}
+{% if meta_description %}<meta name="description" content="{{meta_description}}">{% endif %}
+<meta name="robots" content="index, follow">
+{% if canonical_url %}<link rel="canonical" href="{{canonical_url}}">{% endif %}
+<meta property="og:site_name" content="EduPilot AI">
+<meta property="og:type" content="article">
+<meta property="og:title" content="{{title}} · EduPilot AI">
+{% if meta_description %}<meta property="og:description" content="{{meta_description}}">{% endif %}
+{% if canonical_url %}<meta property="og:url" content="{{canonical_url}}">{% endif %}
 <link rel="stylesheet" href="{% static 'landing.css' %}">
 <script defer src="{% static 'landing.js' %}"></script>
 {% endblock %}

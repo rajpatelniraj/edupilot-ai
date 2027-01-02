@@ -22,7 +22,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone as tz
 from django.views.decorators.http import require_POST
 
-from . import ai_client, gateway, operations
+from . import ai_client, gateway, operations, seo
 from .common import client_ip, get_scope, limited, paginate, safe_csv_cell, total_paid
 from .forms import (
     Account,
@@ -67,6 +67,8 @@ class Headers:
     def __call__(self, r):
         res = self.next(r)
         res["Cache-Control"] = "no-store"
+        if r.path.startswith(seo.NOINDEX_PREFIXES):
+            res["X-Robots-Tag"] = "noindex, nofollow"
         if not r.path.startswith("/admin/"):
             from .firebase_auth import firebase_enabled
 
@@ -100,6 +102,8 @@ class SignIn(LoginView):
         ctx["firebase_on"] = firebase_enabled()
         ctx["firebase_cfg"] = firebase_web_config()
         ctx["csrf_token_value"] = get_token(self.request)
+        site_url = settings.SITE_URL or self.request.build_absolute_uri("/")[:-1]
+        ctx["canonical_url"] = site_url + "/login/"
         return ctx
 
     def post(self, r, *a, **kw):
@@ -244,12 +248,17 @@ def register(r):
                     "Institute created, but we could not send the OTP right now. Click Resend Code below.",
                 )
             return redirect("verify_email_otp")
-    return render(r, "auth.html", dict(form=f, join=True))
+    site_url = settings.SITE_URL or r.build_absolute_uri("/")[:-1]
+    return render(
+        r, "auth.html", dict(form=f, join=True, canonical_url=site_url + "/join/")
+    )
 
 
 def home(r):
     if r.user.is_authenticated:
         return desk(r)
+    from django.templatetags.static import static
+
     from .assistant import active_provider
 
     site_url = settings.SITE_URL or r.build_absolute_uri("/")[:-1]
@@ -259,6 +268,7 @@ def home(r):
         "gemini": "RAG · Gemini",
         "rag-local": "RAG · Local",
     }
+    logo_url = site_url + static("icon.svg")
     return render(
         r,
         "landing.html",
@@ -272,6 +282,11 @@ def home(r):
             "csrf_token_value": get_token(r),
             "assistant_mode": provider,
             "assistant_mode_label": provider_labels[provider],
+            "og_width": seo.OG_IMAGE_WIDTH,
+            "og_height": seo.OG_IMAGE_HEIGHT,
+            "json_ld": seo.build_landing_json_ld(
+                site_url, settings.BUSINESS_NAME, settings.SUPPORT_EMAIL, logo_url
+            ),
         },
     )
 
@@ -288,6 +303,7 @@ def legal(r, slug):
     title = LEGAL_PAGES.get(slug)
     if not title:
         raise Http404
+    site_url = settings.SITE_URL or r.build_absolute_uri("/")[:-1]
     return render(
         r,
         "legal.html",
@@ -295,6 +311,9 @@ def legal(r, slug):
             "page": title,
             "slug": slug,
             "title": title,
+            "meta_description": seo.LEGAL_DESCRIPTIONS.get(slug, ""),
+            "canonical_url": f"{site_url}/{slug}/",
+            "site_origin": site_url,
             "signup_open": not settings.PROD or os.getenv("ALLOW_SIGNUP") == "1",
             "business_name": settings.BUSINESS_NAME,
             "support_email": settings.SUPPORT_EMAIL,
@@ -306,20 +325,10 @@ def legal(r, slug):
 
 def robots(r):
     base = settings.SITE_URL or r.build_absolute_uri("/")[:-1]
-    lines = [
-        "User-agent: *",
-        "Allow: /",
-        "Disallow: /app/",
-        "Disallow: /admin/",
-        "Disallow: /billing/",
-        "Disallow: /hooks/",
-        "Disallow: /receipt/",
-        "Disallow: /export/",
-        "Disallow: /password/",
-        "Disallow: /file/",
-        "Disallow: /student/",
-        f"Sitemap: {base}/sitemap.xml",
-    ]
+    lines = ["User-agent: *", "Allow: /"]
+    for prefix in seo.NOINDEX_PREFIXES:
+        lines.append(f"Disallow: {prefix}")
+    lines.append(f"Sitemap: {base}/sitemap.xml")
     return HttpResponse("\n".join(lines) + "\n", content_type="text/plain")
 
 
@@ -327,8 +336,24 @@ def sitemap(r):
     from xml.sax.saxutils import escape
 
     base = settings.SITE_URL or r.build_absolute_uri("/")[:-1]
-    paths = ["/", "/privacy/", "/terms/", "/refund-policy/", "/contact/"]
-    body = "".join(f"<url><loc>{escape(base + p)}</loc></url>" for p in paths)
+    today_iso = tz.localdate().isoformat()
+    entries = [("/", "weekly", "1.0")]
+    if not settings.PROD or os.getenv("ALLOW_SIGNUP") == "1":
+        entries.append(("/join/", "monthly", "0.8"))
+    entries.extend(
+        [
+            ("/login/", "monthly", "0.6"),
+            ("/privacy/", "yearly", "0.4"),
+            ("/terms/", "yearly", "0.4"),
+            ("/refund-policy/", "yearly", "0.4"),
+            ("/contact/", "monthly", "0.5"),
+        ]
+    )
+    body = "".join(
+        f"<url><loc>{escape(base + p)}</loc><lastmod>{today_iso}</lastmod>"
+        f"<changefreq>{freq}</changefreq><priority>{prio}</priority></url>"
+        for p, freq, prio in entries
+    )
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'

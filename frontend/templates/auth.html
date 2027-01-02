@@ -1,5 +1,16 @@
 {% extends "base.html" %}{% load static %}
+{% block title %}{% if change %}Account &amp; Password · EduPilot AI{% elif join %}Create Your Institute · EduPilot AI{% else %}Sign In · EduPilot AI{% endif %}{% endblock %}
 {% block head %}
+{% if change %}
+<meta name="robots" content="noindex, nofollow">
+{% elif join %}
+<meta name="description" content="Create your free EduPilot AI coaching institute workspace with a 30-student trial — manage batches, attendance, fees, receipts, exams, and AI study tools.">
+<meta name="robots" content="index, follow">
+{% else %}
+<meta name="description" content="Sign in to EduPilot AI with password, Email OTP, or Google to manage your coaching institute workspace.">
+<meta name="robots" content="index, follow">
+{% endif %}
+{% if canonical_url and not change %}<link rel="canonical" href="{{canonical_url}}">{% endif %}
 {% if firebase_on and not change and not join %}
 <meta name="csrf-token" content="{{csrf_token_value}}">
 <script type="module" src="{% static 'firebase_auth.js' %}"></script>
