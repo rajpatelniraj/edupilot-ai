@@ -161,6 +161,14 @@ class CampusTests(TestCase):
         res = self.client.get("/")
         self.assertEqual(res.status_code, 200)
         self.assertContains(res, "Attendance trend")
+        self.assertContains(res, 'href="/?landing=1"')
+        # Clicking EduPilot AI logo shows landing page while keeping session active
+        landing_auth = self.client.get("/?landing=1")
+        self.assertEqual(landing_auth.status_code, 200)
+        self.assertContains(landing_auth, "Built for Indian coaching institutes")
+        # Clicking Sign in while authenticated redirects right back into dashboard
+        back = self.client.get("/login/")
+        self.assertRedirects(back, "/")
         anon = Client()
         landing = anon.get("/")
         self.assertEqual(landing.status_code, 200)

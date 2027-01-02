@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% block body %}
-<aside><div class="logo"><img src="/static/icon.svg" alt="EduPilot AI">EduPilot <i>AI</i></div><small>WORKSPACE</small>
+<aside><a class="logo" href="/?landing=1" title="View EduPilot AI home"><img src="/static/icon.svg" alt="EduPilot AI">EduPilot <i>AI</i></a><small>WORKSPACE</small>
 <nav>{% for item in nav %}<a class="{% if page == item %}active{% endif %}" href="/app/{{item|urlencode}}/"><span data-icon="{{item}}"></span>{{item}}</a>{% endfor %}</nav>
 <div class="profile"><strong>{{user}}</strong><p>{{m.role}} · {{org.plan}}</p><a href="/password/">Password</a><form method="post" action="/logout/">{% csrf_token %}<button class="plain">Sign out</button></form></div></aside>
 <main class="desk"><header><button id="menu" aria-label="Menu">☰</button><b>{{org}}</b><span>{{today|date:"D, j M Y"}}</span><button id="theme" aria-label="Toggle dark mode">◐</button></header>

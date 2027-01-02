@@ -25,6 +25,7 @@ aside::-webkit-scrollbar{width:6px}
 aside::-webkit-scrollbar-thumb{background:#2d574e;border-radius:6px}
 .logo,.row,.line,nav a,header{display:flex;align-items:center;gap:12px}
 .logo{font-size:23px;font-weight:750;letter-spacing:-1px;gap:7px}
+aside a.logo{color:#fff;text-decoration:none}
 .logo img{width:38px;transition:transform .25s cubic-bezier(.22,1,.36,1)}
 .logo:hover img{transform:rotate(-6deg) scale(1.06)}
 i{font:700 12px system-ui;background:var(--accent);color:#173831;padding:3px 6px;border-radius:6px;letter-spacing:0}

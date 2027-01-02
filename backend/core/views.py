@@ -118,6 +118,7 @@ class EmailOrUsernameAuthForm(AuthenticationForm):
 class SignIn(LoginView):
     template_name = "auth.html"
     authentication_form = EmailOrUsernameAuthForm
+    redirect_authenticated_user = True
 
     def get_context_data(self, **kwargs):
         from .auth_extras import google_enabled
@@ -281,7 +282,7 @@ def register(r):
 
 
 def home(r):
-    if r.user.is_authenticated:
+    if r.user.is_authenticated and r.GET.get("landing") != "1":
         return desk(r)
     from django.templatetags.static import static
 
