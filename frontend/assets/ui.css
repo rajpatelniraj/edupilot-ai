@@ -358,3 +358,5 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 .auth-fb-status.is-ok{background:rgba(20,102,79,.08);border-color:rgba(20,102,79,.32);color:var(--green)}
 body.dark .auth-fb-status.is-error{color:#ffb4ab}
 .fb-email-box{margin-top:8px}
+.auth-form button.btn-outline-app{background:transparent;color:var(--green);border:1px solid var(--line);box-shadow:none;margin-top:8px}
+.auth-form button.btn-outline-app:hover{border-color:var(--green);background:rgba(20,102,79,.06);transform:none;filter:none}
