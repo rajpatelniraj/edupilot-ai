@@ -240,3 +240,38 @@ class Billing(TestCase):
         self.assertTrue(Checkout.objects.filter(pk=rem.pk).exists())
         self.post("remove_checkout", checkout=rem.pk)
         self.assertFalse(Checkout.objects.filter(pk=rem.pk).exists())
+
+    def test_dev_activate_blocked_by_default_and_prod_works_in_dev(self):
+        from django.test import override_settings
+
+        # Blocked by default
+        self.assertNotContains(self.client.get("/app/Billing/"), "Start Subscription")
+        self.assertEqual(self.post("dev_activate", plan="Basic", agree="yes").status_code, 404)
+        self.assertEqual(g.capacity(self.o), 30)
+
+        # Hard-blocked when PROD=True even if ALLOW_DEV_SUBSCRIPTION=True
+        with override_settings(PROD=True, ALLOW_DEV_SUBSCRIPTION=True):
+            self.assertEqual(
+                self.post("dev_activate", plan="Basic", agree="yes").status_code, 404
+            )
+
+        # Hard-blocked when ENABLE_LIVE_PAYMENTS=1
+        with override_settings(PROD=False, ALLOW_DEV_SUBSCRIPTION=True):
+            with patch.dict(os.environ, {"ENABLE_LIVE_PAYMENTS": "1"}):
+                self.assertEqual(
+                    self.post("dev_activate", plan="Basic", agree="yes").status_code, 404
+                )
+
+        # Works cleanly in local dev mode (switches plan, cancels, removes)
+        with override_settings(PROD=False, ALLOW_DEV_SUBSCRIPTION=True):
+            with patch.dict(os.environ, {"ENABLE_LIVE_PAYMENTS": "0"}):
+                self.assertContains(self.client.get("/app/Billing/"), "Start Subscription")
+                self.post("dev_activate", plan="Basic", agree="yes")
+                self.assertEqual(g.capacity(self.o), 100)
+                self.post("dev_activate", plan="Professional", agree="yes")
+                self.assertEqual(g.capacity(self.o), 500)
+                active_c = Checkout.objects.get(org=self.o, status="active")
+                self.post("cancel", checkout=active_c.pk, agree="yes")
+                self.assertEqual(g.capacity(self.o), 30)
+                self.post("remove_checkout", checkout=active_c.pk)
+                self.assertFalse(Checkout.objects.filter(pk=active_c.pk).exists())

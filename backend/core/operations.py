@@ -1,5 +1,8 @@
 import logging
+import os
 import re
+import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib import messages
@@ -7,6 +10,7 @@ from django.contrib.auth.decorators import login_required
 from django.db import DatabaseError, connection, transaction
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
+from django.utils.timezone import now
 from django.views.decorators.http import require_POST
 
 from . import crypto
@@ -14,6 +18,14 @@ from . import gateway as g
 from .models import Checkout, Event, GatewayConfig, Member, Student
 
 logger = logging.getLogger(__name__)
+
+
+def dev_sub_allowed():
+    return (
+        not settings.PROD
+        and os.getenv("ENABLE_LIVE_PAYMENTS") != "1"
+        and getattr(settings, "ALLOW_DEV_SUBSCRIPTION", False)
+    )
 
 
 def ready(request):
@@ -85,6 +97,57 @@ def action(r):
             if r.POST.get("agree") != "yes":
                 raise g.Problem("Confirm the billing terms.")
             g.start(m, plan=r.POST.get("plan", ""))
+        elif op == "dev_activate":
+            if not owner or not dev_sub_allowed():
+                raise Http404
+            if r.POST.get("agree") != "yes":
+                raise g.Problem("Confirm the billing terms.")
+            plan = r.POST.get("plan", "")
+            if plan not in g.PLANS:
+                raise g.Problem("Invalid plan.")
+            price, seat_limit = g.PLANS[plan]
+            with transaction.atomic():
+                active_count = Student.objects.filter(
+                    batch__org=m.org, archived=False
+                ).count()
+                if active_count > seat_limit:
+                    raise g.Problem("Select a larger plan.")
+                if (
+                    Checkout.objects.filter(org=m.org, student=None)
+                    .exclude(status__in=g.TERMINAL)
+                    .exclude(remote__startswith="dev_")
+                    .exists()
+                ):
+                    raise g.Problem(
+                        "An existing Razorpay request is open. Remove or complete it below first."
+                    )
+                Checkout.objects.filter(
+                    org=m.org,
+                    student=None,
+                    status="active",
+                    remote__startswith="dev_",
+                ).update(status="cancelled", cancel_pending=False)
+                c = Checkout.objects.create(
+                    org=m.org,
+                    student=None,
+                    amount=price,
+                    actor=r.user,
+                    plan=plan,
+                    plan_id="dev_preview",
+                    remote=f"dev_{uuid.uuid4().hex[:16]}",
+                    status="active",
+                    until=now() + timedelta(days=30),
+                    reference=uuid.uuid4(),
+                )
+                Event.objects.create(
+                    org=m.org,
+                    actor=r.user,
+                    label=f"Dev preview subscription #{c.pk} activated ({plan}, 30 days, no charge)",
+                )
+            messages.success(
+                r,
+                f"{plan} plan activated for 30 days (Dev Preview — no payment charged).",
+            )
         elif op == "save_gateway":
             if not owner:
                 raise Http404
@@ -140,7 +203,23 @@ def action(r):
             if not owner:
                 qs = qs.filter(student__in=students)
             c = get_object_or_404(qs, pk=number(r, "checkout"))
-            g.sync(c.pk, op)
+            if c.remote and c.remote.startswith("dev_"):
+                if op == "refresh":
+                    messages.info(
+                        r, "Dev preview subscription is active locally (no Razorpay sync needed)."
+                    )
+                else:
+                    c.status = "cancelled"
+                    c.cancel_pending = False
+                    c.save(update_fields=["status", "cancel_pending"])
+                    Event.objects.create(
+                        org=m.org,
+                        actor=r.user,
+                        label=f"Dev preview subscription #{c.pk} cancelled ({c.plan})",
+                    )
+                    messages.success(r, f"Dev preview subscription #{c.pk} cancelled.")
+            else:
+                g.sync(c.pk, op)
         elif op == "remove_checkout":
             if not owner:
                 raise Http404
@@ -210,6 +289,7 @@ def panel(ctx, students):
         limit=g.capacity(org),
         fee_on=g.enabled(org.pk),
         sub_on=g.enabled("PLATFORM"),
+        dev_sub_on=dev_sub_allowed(),
     )
     if owner:
         gw_cfg = GatewayConfig.objects.filter(org=org).first()
