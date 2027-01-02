@@ -254,8 +254,8 @@ progress::-moz-progress-bar{background:linear-gradient(90deg,#1f7d5f,#9bce55);bo
 .auth-feat-pill{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#eefaf5;font-size:14px;font-weight:600;backdrop-filter:blur(6px)}
 .auth-feat-pill span{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:rgba(201,250,137,.2);color:#c9fa89;font-size:12px;font-weight:800;flex-shrink:0}
 .auth-brand-foot{font-size:13px;color:#b2d2c7}
-.auth-form-pane{position:relative;display:grid;place-items:center;padding:42px 24px}
-.auth-theme-btn{position:absolute;top:18px;right:18px;width:40px;height:40px;min-height:40px;padding:0;border-radius:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:18px;box-shadow:var(--shadow)}
+.auth-form-pane{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:72px 24px 40px}
+.auth-theme-btn{position:absolute;top:16px;right:18px;z-index:5;width:40px;height:40px;min-height:40px;padding:0;border-radius:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:18px;box-shadow:var(--shadow)}
 .auth-theme-btn:hover{border-color:var(--green);filter:none}
 .auth-card{position:relative;overflow:hidden;width:min(470px,100%);padding:30px 32px 26px;border-radius:24px;border:1px solid var(--line);background:var(--card);box-shadow:0 24px 60px rgba(15,44,38,.12);margin:0;animation:epFadeUp .45s .05s cubic-bezier(.22,1,.36,1) both}
 .auth-card::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,#14664f,#8cc642)}
@@ -316,6 +316,8 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
   .auth-split{grid-template-columns:1fr;background:linear-gradient(135deg,#12352e,#427869)}
   .auth-brand-panel{display:none}
   .auth-mobile-logo{display:flex}
+  .auth-form-pane{justify-content:flex-start;gap:12px;padding:16px 16px 32px}
+  .auth-theme-btn{position:static;align-self:flex-end}
 }
 @media(max-width:580px){
   header span{display:none}
