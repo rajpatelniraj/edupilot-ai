@@ -3,6 +3,7 @@
 import logging
 import os
 import re
+import time
 
 import requests
 from django.conf import settings
@@ -10,6 +11,8 @@ from django.conf import settings
 from . import operations
 
 logger = logging.getLogger(__name__)
+TRANSIENT_STATUSES = (429, 500, 502, 503, 504)
+GEMINI_FALLBACK_MODELS = ("gemini-flash-lite-latest", "gemini-3.1-flash-lite")
 
 
 class AIProviderError(Exception):
@@ -74,25 +77,48 @@ def generate_study_material(task, language, topic):
     if not re.fullmatch(r"[A-Za-z0-9._\-]{1,64}", model):
         raise AIProviderError("InvalidGeminiModel")
 
-    try:
-        res = requests.post(
-            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-            headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
-            json={
-                "systemInstruction": {"parts": [{"text": system_prompt}]},
-                "contents": [{"role": "user", "parts": [{"text": topic}]}],
-                "generationConfig": {"temperature": 0.4, "maxOutputTokens": 1400},
-            },
-            timeout=25,
-            allow_redirects=False,
-        )
-        if res.status_code != 200:
-            raise AIProviderError(f"GeminiHTTP{res.status_code}")
-        data = res.json()
-        parts = data["candidates"][0]["content"]["parts"]
-        text = "".join(p.get("text", "") for p in parts).strip()
-        if not text:
-            raise AIProviderError("GeminiEmptyResponse")
-        return text
-    except (requests.RequestException, ValueError, KeyError, IndexError) as e:
-        raise AIProviderError(type(e).__name__) from e
+    candidates = [model]
+    for fb in GEMINI_FALLBACK_MODELS:
+        if fb != model:
+            candidates.append(fb)
+
+    last_err = "GeminiUnavailable"
+    for idx, candidate in enumerate(candidates):
+        try:
+            res = requests.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{candidate}:generateContent",
+                headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+                json={
+                    "systemInstruction": {"parts": [{"text": system_prompt}]},
+                    "contents": [{"role": "user", "parts": [{"text": topic}]}],
+                    "generationConfig": {"temperature": 0.4, "maxOutputTokens": 1400},
+                },
+                timeout=18,
+                allow_redirects=False,
+            )
+            if res.status_code == 200:
+                data = res.json()
+                parts = data["candidates"][0]["content"]["parts"]
+                text = "".join(p.get("text", "") for p in parts).strip()
+                if text:
+                    if idx > 0:
+                        logger.info("gemini_fallback_ok model=%s", candidate)
+                    return text
+                last_err = "GeminiEmptyResponse"
+                continue
+            last_err = f"GeminiHTTP{res.status_code}"
+            if res.status_code in TRANSIENT_STATUSES and idx < len(candidates) - 1:
+                logger.warning("gemini_retry model=%s status=%s", candidate, res.status_code)
+                time.sleep(0.5)
+                continue
+            break
+        except requests.ReadTimeout:
+            last_err = "GeminiTimeout"
+            if idx < len(candidates) - 1:
+                logger.warning("gemini_retry model=%s err=timeout", candidate)
+                continue
+        except (requests.RequestException, ValueError, KeyError, IndexError) as e:
+            last_err = type(e).__name__
+            if idx < len(candidates) - 1:
+                continue
+    raise AIProviderError(last_err)
