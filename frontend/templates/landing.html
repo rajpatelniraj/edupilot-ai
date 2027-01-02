@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load static %}
 {% block title %}EduPilot AI · Smart Workspace for Coaching Institutes{% endblock %}
 {% block head %}
-<meta name="description" content="Manage batches, admissions, daily attendance graphs, fees, Excel exports, printable receipts, classroom notes, MCQ practice, WhatsApp reminders, and bilingual AI study tools in one workspace.">
+<meta name="description" content="Manage batches, admissions, daily attendance graphs, fees, Excel exports, printable receipts, classroom notes, MCQ practice, and bilingual AI study tools in one workspace.">
 <meta name="keywords" content="coaching institute software India, tuition management app, attendance tracker, fee receipt software, JEE NEET coaching ERP, batch management, MCQ test platform, AI study studio Hindi English, EduPilot AI">
 <meta name="author" content="EduPilot AI">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -373,19 +373,6 @@
             <p data-i18n="feat_5_p">Publish batch-specific text notes and 4-option MCQs. Students attempt each question once, get instant feedback, and everyone tracks weakest-first topic accuracy.</p>
           </div>
 
-          <div class="lp-card lp-card-wide">
-            <div class="lp-icon-box">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-            </div>
-            <h3 data-i18n="feat_6_t">Consent-First SMS &amp; WhatsApp Reminders</h3>
-            <p data-i18n="feat_6_p">Send single or bulk fee reminders and parent absent alerts only after explicit opt-in consent is logged. Built-in 24-hour anti-spam limits, Twilio delivery status webhooks, and activity audit logs keep institute messaging clean.</p>
-            <div class="lp-tags">
-              <span>Bulk defaulters</span>
-              <span>Absent alerts</span>
-              <span>Delivery webhooks</span>
-            </div>
-          </div>
-
           <div class="lp-card">
             <div class="lp-icon-box lp-icon-accent">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11 M9 12h11 M9 19h11 M4 5h.01 M4 12h.01 M4 19h.01"/></svg>
@@ -412,7 +399,7 @@
             </div>
           </div>
 
-          <div class="lp-card lp-card-wide">
+          <div class="lp-card">
             <div class="lp-icon-box">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H7l-3 3z M8 8h8 M8 12h5"/></svg>
             </div>
@@ -449,19 +436,19 @@
             <div class="lp-role-copy">
               <span class="lp-kicker">Full Control</span>
               <h3 data-i18n="role_owner_t">Institute Owner Dashboard</h3>
-              <p data-i18n="role_owner_p">Complete command over admissions, fees, staff accounts, billing plans, consent logs, and CSV exports — scoped exclusively to your institute.</p>
+              <p data-i18n="role_owner_p">Complete command over admissions, fees, staff accounts, billing plans, and Excel/CSV exports — scoped exclusively to your institute.</p>
               <ul class="lp-check-list">
                 <li>Full CRUD, archive/restore &amp; bulk CSV import</li>
                 <li>Enquiries CRM with 1-click Convert to Student</li>
                 <li>Installments, discounts, void/refund &amp; defaulters</li>
-                <li>Encrypted Razorpay keys, bulk reminders &amp; absent alerts</li>
+                <li>Encrypted Razorpay keys &amp; activity audit log</li>
                 <li>Account disable/enable, password reset &amp; audit log</li>
               </ul>
             </div>
             <div class="lp-role-mock">
               <div class="lp-mock-title">Owner navigation</div>
               <div class="lp-mock-chips">
-                <span>Overview</span><span>Students</span><span>Batches</span><span>Enquiries</span><span>Attendance</span><span>Fees</span><span>Billing</span><span>Classroom</span><span>Practice</span><span>Exams</span><span>Accounts</span><span>AI Studio</span>
+                <span>Overview</span><span>Batches</span><span>Students</span><span>Attendance</span><span>Fees</span><span>Billing</span><span>Enquiries</span><span>Classroom</span><span>Practice</span><span>Exams</span><span>Accounts</span><span>AI Studio</span>
               </div>
               <div class="lp-mock-note">Sees all batches, all students, full financial totals &amp; recent activity audit log.</div>
             </div>
@@ -483,7 +470,7 @@
             <div class="lp-role-mock">
               <div class="lp-mock-title">Teacher navigation</div>
               <div class="lp-mock-chips">
-                <span>Overview</span><span>Students</span><span>Batches</span><span>Attendance</span><span>Classroom</span><span>Practice</span><span>Exams</span><span>AI Studio</span>
+                <span>Overview</span><span>Batches</span><span>Students</span><span>Attendance</span><span>Classroom</span><span>Practice</span><span>Exams</span><span>AI Studio</span>
               </div>
               <div class="lp-mock-note">Automatically restricted from Fees, Billing, CSV Exports, Enquiries &amp; Accounts.</div>
             </div>
@@ -515,7 +502,7 @@
             <div class="lp-role-copy">
               <span class="lp-kicker">Complete Transparency</span>
               <h3 data-i18n="role_parent_t">Parent Portal</h3>
-              <p data-i18n="role_parent_p">Keep families informed without manual WhatsApp calls — parents see live attendance, classroom notes, MCQ results, and fee receipts for their linked child.</p>
+              <p data-i18n="role_parent_p">Keep families informed without manual phone calls — parents see live attendance, classroom notes, MCQ results, and fee receipts for their linked child.</p>
               <ul class="lp-check-list">
                 <li>Check child’s attendance, notices &amp; holiday calendar</li>
                 <li>View exam marks, ranks &amp; printable Report Card</li>
@@ -571,7 +558,7 @@
               <li>Full multi-role workspace</li>
               <li>Attendance, fees &amp; CSV export</li>
               <li>Classroom notes &amp; MCQ tracking</li>
-              <li>Razorpay &amp; Twilio ready</li>
+              <li>Razorpay ready</li>
             </ul>
             {% if signup_open %}
             <a class="lp-btn {% if name == 'Professional' %}lp-btn-accent{% else %}lp-btn-outline{% endif %}" href="/join/" data-i18n="plan_cta">Get started</a>
@@ -593,7 +580,7 @@
         </div>
         <div class="lp-faq-list">
           <details class="lp-faq-item" open>
-            <summary data-i18n="faq_1_q">Do I need OpenAI, Razorpay, or Twilio API keys to use EduPilot AI?</summary>
+            <summary data-i18n="faq_1_q">Do I need OpenAI, Gemini, or Razorpay API keys to use EduPilot AI?</summary>
             <p data-i18n="faq_1_a">No. Admissions, batches, attendance, manual fees (Cash/UPI/Bank), printable receipts, CSV exports, classroom notes, MCQs, and local AI Studio study tools (notes summary, 5 fill-in-the-blank MCQs, and 7-day plan) all work out of the box without any paid keys.</p>
           </details>
           <details class="lp-faq-item">

@@ -49,7 +49,7 @@
 
         {% if slug == "privacy" %}
         <h2>1. Information We Store</h2>
-        <p>When an institute registers on {{business_name}}, we store account credentials (passwords are securely hashed), institute details, batch schedules, student names, phone numbers, course fees, attendance records, payment receipts, classroom notes, MCQ attempts, consent logs, and activity audit entries.</p>
+        <p>When an institute registers on {{business_name}}, we store account credentials (passwords are securely hashed), institute details, batch schedules, student names, phone numbers, course fees, attendance records, payment receipts, classroom notes, MCQ attempts, and activity audit entries.</p>
 
         <h2>2. Multi-Tenant Isolation</h2>
         <p>Each coaching institute operates in a logically isolated workspace. Owners, Teachers, Students, and Parents can only access records belonging to their institute and assigned role or linked student.</p>
@@ -59,7 +59,6 @@
         <ul>
           <li><strong>OpenAI (AI Studio):</strong> Text submitted inside AI Studio is sent to OpenAI to generate explanations, MCQs, summaries, or study plans. Avoid pasting student personal information into prompts.</li>
           <li><strong>Razorpay (Payments):</strong> Online subscriptions and course fee checkouts are processed on Razorpay’s hosted pages. We do not store card, UPI PIN, or bank account credentials.</li>
-          <li><strong>Twilio (SMS / WhatsApp):</strong> Reminders are sent only after an Owner records explicit recipient opt-in for that channel and phone number.</li>
         </ul>
 
         <h2>4. Cookies &amp; Security</h2>
@@ -70,12 +69,11 @@
 
         {% elif slug == "terms" %}
         <h2>1. Platform Usage</h2>
-        <p>{{business_name}} provides coaching institute management software covering batches, admissions, attendance, fees, printable receipts, classroom notes, MCQ practice, optional online payments, reminders, and study tools.</p>
+        <p>{{business_name}} provides coaching institute management software covering batches, admissions, attendance, fees, printable receipts, classroom notes, MCQ practice, optional online payments, and study tools.</p>
 
         <h2>2. Institute Responsibilities</h2>
         <ul>
           <li>Owners are responsible for safeguarding credentials, assigning appropriate roles (Teacher, Parent, Student), and keeping student/parent contact information accurate.</li>
-          <li>Institutes must obtain explicit recipient consent before sending SMS or WhatsApp fee reminders and honor opt-out requests promptly.</li>
           <li>Course fees, attendance accuracy, teaching content, and refund commitments for enrolled students are solely between the institute and its students/parents.</li>
         </ul>
 
@@ -114,7 +112,7 @@
             <span>{% if support_email %}<a href="mailto:{{support_email}}">{{support_email}}</a>{% else %}Not configured yet{% endif %}</span>
           </div>
           <div class="lp-contact-box">
-            <strong>Phone / WhatsApp</strong>
+            <strong>Phone</strong>
             <span>{% if support_phone %}{{support_phone}}{% else %}Not configured yet{% endif %}</span>
           </div>
           <div class="lp-contact-box">

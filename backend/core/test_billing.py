@@ -9,7 +9,7 @@ from django.test import Client, TestCase
 
 from . import gateway as g
 from . import operations as ops
-from .models import Batch, Checkout, Delivery, Institute, Member, Payment, Student
+from .models import Batch, Checkout, Institute, Member, Payment, Student
 
 
 class Billing(TestCase):
@@ -47,8 +47,7 @@ class Billing(TestCase):
         stranger = Student.objects.create(
             batch=Batch.objects.create(org=other, name="C"), fee=100
         )
-        for op in ("pay", "send", "allow", "revoke"):
-            self.assertEqual(self.post(op, student=stranger.pk).status_code, 404)
+        self.assertEqual(self.post("pay", student=stranger.pk).status_code, 404)
 
     def test_guardian_access(self):
         self.m.role = "Parent"
@@ -56,7 +55,7 @@ class Billing(TestCase):
         self.m.save()
         self.assertNotContains(self.client.get("/app/Billing/"), "Fee reminders")
         self.assertEqual(self.post("subscribe").status_code, 404)
-        self.assertEqual(self.post("send").status_code, 404)
+        self.assertEqual(self.post("remove_checkout", checkout=1).status_code, 404)
 
     def test_capacity(self):
         Student.objects.bulk_create(
@@ -158,29 +157,6 @@ class Billing(TestCase):
             c = g.start(self.m, plan="Basic")
             g.sync(c.pk)
             self.assertEqual(g.capacity(self.o), 100)
-
-    @patch("requests.post")
-    def test_whatsapp_mock(self, send):
-        with patch.dict(
-            os.environ,
-            {
-                "TWILIO_ACCOUNT_SID": "AC" + "a" * 32,
-                "TWILIO_AUTH_TOKEN": "t",
-                "TWILIO_WHATSAPP_FROM": "whatsapp:+123",
-                "TWILIO_WHATSAPP_CONTENT_SID": "HX123",
-            },
-        ):
-            send.return_value.status_code = 201
-            send.return_value.json.return_value = {"sid": "SM123"}
-            data = dict(
-                student=self.s.pk, channel="WhatsApp", agree="yes", token=uuid.uuid4()
-            )
-            self.post("allow", **data)
-            self.post("send", **data)
-            self.assertEqual(Delivery.objects.get().state, "accepted")
-            self.assertEqual(
-                send.call_args.kwargs["data"]["To"], "whatsapp:+91" + self.s.phone
-            )
 
     def test_empty_workspace_no_sample_access(self):
         self.assertEqual(self.client.post("/demo/start/").status_code, 404)

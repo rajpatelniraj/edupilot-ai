@@ -1,26 +1,17 @@
-import base64
-import hashlib
-import hmac
 import logging
-import os
 import re
-import uuid
-from datetime import timedelta
 
-import requests
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import DatabaseError, connection, transaction
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
-from django.utils.timezone import now
-from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from . import crypto
 from . import gateway as g
-from .models import Checkout, Consent, Delivery, Event, GatewayConfig, Member, Student
+from .models import Checkout, Event, GatewayConfig, Member, Student
 
 logger = logging.getLogger(__name__)
 
@@ -32,106 +23,6 @@ def ready(request):
     except DatabaseError:
         return HttpResponse("Unavailable", status=503)
     return HttpResponse("Ready")
-
-
-def messaging(channel):
-    keys = [
-        "TWILIO_ACCOUNT_SID",
-        "TWILIO_AUTH_TOKEN",
-        "TWILIO_" + channel.upper() + "_FROM",
-    ]
-    if channel == "WhatsApp":
-        keys.append("TWILIO_WHATSAPP_CONTENT_SID")
-    else:
-        keys.append("TWILIO_SMS_BODY")
-    return [os.getenv(k, "") for k in keys]
-
-
-def has_consent(s, ch):
-    last = Consent.objects.filter(student=s, channel=ch).order_by("-pk").first()
-    return last and last.allowed and last.phone == s.phone
-
-
-def notify(m, s, ch, token, kind="fee", custom_body=""):
-    cfg = messaging(ch)
-    if not all(cfg):
-        raise g.Problem("Configure messaging credentials and approved template first.")
-    with transaction.atomic():
-        s = Student.objects.select_for_update().get(pk=s.pk, batch__org=m.org)
-        if not has_consent(s, ch):
-            raise g.Problem("Record explicit permission for this channel first.")
-        if kind == "fee" and g.balance(s) <= 0:
-            raise g.Problem("No pending fees.")
-        if (
-            Delivery.objects.filter(
-                student=s,
-                channel=ch,
-                kind=kind,
-                created__gte=now() - timedelta(hours=24),
-            )
-            .exclude(state="failed")
-            .exists()
-        ):
-            raise g.Problem(f"{kind.title()} alert already requested within 24 hours.")
-        delivery, created = Delivery.objects.get_or_create(
-            token=token,
-            defaults=dict(actor=m.user, student=s, channel=ch, kind=kind),
-        )
-        if not created:
-            raise g.Problem("Duplicate request.")
-    sid, auth, sender, template = cfg
-    if not re.fullmatch("AC[0-9a-fA-F]{32}", sid):
-        delivery.state = "failed"
-    else:
-        payload = {"From": sender, "To": "+91" + s.phone}
-        if settings.SITE_URL:
-            payload["StatusCallback"] = settings.SITE_URL + "/hooks/twilio/"
-        if ch == "WhatsApp":
-            payload.update(To="whatsapp:+91" + s.phone, ContentSid=template)
-        else:
-            payload["Body"] = custom_body or template
-        try:
-            res = requests.post(
-                f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json",
-                data=payload,
-                auth=(sid, auth),
-                timeout=10,
-                allow_redirects=False,
-            )
-            if res.status_code == 201:
-                delivery.remote = res.json()["sid"]
-                delivery.state = "accepted"
-            else:
-                logger.warning(
-                    "twilio_send_error channel=%s status=%s", ch, res.status_code
-                )
-                delivery.state = "failed" if 400 <= res.status_code < 500 else "unknown"
-        except (requests.RequestException, ValueError, KeyError) as e:
-            logger.warning(
-                "twilio_request_error channel=%s err=%s", ch, type(e).__name__
-            )
-            delivery.state = "unknown"
-    delivery.save()
-    Event.objects.create(
-        org=m.org,
-        actor=m.user,
-        label=f"{ch} {kind} alert #{delivery.pk} • {delivery.state}",
-    )
-    return delivery.state
-
-
-def bulk_fee_notify(m, students_qs, ch):
-    sent = skipped = 0
-    for s in students_qs:
-        if g.balance(s) <= 0 or not has_consent(s, ch):
-            skipped += 1
-            continue
-        try:
-            notify(m, s, ch, uuid.uuid4(), kind="fee")
-            sent += 1
-        except g.Problem:
-            skipped += 1
-    return sent, skipped
 
 
 def parse_mcqs(text):
@@ -239,96 +130,9 @@ def action(r):
                 org=m.org, actor=r.user, label="Razorpay credentials removed"
             )
             messages.success(r, "Stored Razorpay credentials removed.")
-        elif op in ("bulk_send", "absent_alert", "bulk_absent_alert"):
-            if r.POST.get("agree") != "yes":
-                raise g.Problem("Confirm consent before sending alerts.")
-            ch = r.POST.get("channel")
-            if ch not in ["SMS", "WhatsApp"]:
-                raise Http404
-            if op == "bulk_send":
-                sent, skipped = bulk_fee_notify(m, students, ch)
-                messages.info(
-                    r, f"Bulk reminder finished • {sent} sent, {skipped} skipped."
-                )
-            elif op == "bulk_absent_alert":
-                from .models import Attendance
-
-                day_str = r.POST.get("day", "")
-                batch_id = r.POST.get("batch", "")
-                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day_str):
-                    raise g.Problem("Invalid date.")
-                absent_qs = students.filter(
-                    attendance__day=day_str, attendance__present=False
-                ).distinct()
-                if batch_id.isdecimal():
-                    absent_qs = absent_qs.filter(batch_id=int(batch_id))
-                sent = skipped = 0
-                for s in absent_qs:
-                    if not has_consent(s, ch):
-                        skipped += 1
-                        continue
-                    try:
-                        notify(
-                            m,
-                            s,
-                            ch,
-                            uuid.uuid4(),
-                            kind="absent",
-                            custom_body=f"Attendance alert: {s.name} was marked absent on {day_str}.",
-                        )
-                        sent += 1
-                    except g.Problem:
-                        skipped += 1
-                messages.info(
-                    r, f"Absent alerts finished • {sent} sent, {skipped} skipped."
-                )
-                return redirect(
-                    f"/app/Attendance/?day={day_str}"
-                    + (f"&batch={batch_id}" if batch_id.isdecimal() else "")
-                )
-            else:
-                s = get_object_or_404(students, pk=number(r, "student"))
-                day_str = r.POST.get("day", "")
-                msg_text = f"Attendance alert: {s.name} was marked absent on {day_str}."
-                state = notify(
-                    m, s, ch, uuid.uuid4(), kind="absent", custom_body=msg_text
-                )
-                messages.info(r, "Absent alert status • " + state)
-                return redirect(f"/app/Attendance/?day={day_str}")
-        elif op in ("pay", "allow", "revoke", "send"):
+        elif op == "pay":
             s = get_object_or_404(students, pk=number(r, "student"))
-            if op == "pay":
-                g.start(m, student=s)
-            else:
-                ch = r.POST.get("channel")
-                if ch not in ["SMS", "WhatsApp"]:
-                    raise Http404
-                if op == "send":
-                    if r.POST.get("agree") != "yes":
-                        raise g.Problem("Confirm the recipient before sending.")
-                    try:
-                        token = uuid.UUID(r.POST.get("token", ""))
-                    except ValueError:
-                        raise Http404
-                    state = notify(m, s, ch, token)
-                    messages.info(r, "Reminder status • " + state)
-                else:
-                    if op == "allow" and r.POST.get("agree") != "yes":
-                        raise g.Problem("Confirm recipient opt-in first.")
-                    with transaction.atomic():
-                        s = Student.objects.select_for_update().get(pk=s.pk)
-                        Consent.objects.create(
-                            student=s,
-                            phone=s.phone,
-                            actor=m.user,
-                            channel=ch,
-                            allowed=op == "allow",
-                        )
-                        Event.objects.create(
-                            org=m.org,
-                            actor=m.user,
-                            label=f"{ch} {op} • student #{s.pk}",
-                        )
+            g.start(m, student=s)
         elif op in ("refresh", "cancel"):
             if op == "cancel" and r.POST.get("agree") != "yes":
                 raise g.Problem("Confirm cancellation.")
@@ -406,7 +210,6 @@ def panel(ctx, students):
         limit=g.capacity(org),
         fee_on=g.enabled(org.pk),
         sub_on=g.enabled("PLATFORM"),
-        token=uuid.uuid4(),
     )
     if owner:
         gw_cfg = GatewayConfig.objects.filter(org=org).first()
@@ -417,78 +220,10 @@ def panel(ctx, students):
                 if settings.SITE_URL
                 else f"/hooks/razorpay/{org.pk}/"
             ),
-            consents=Consent.objects.filter(student__batch__org=org)
-            .select_related("student")
-            .order_by("-pk")[:15],
-            deliveries=Delivery.objects.filter(student__batch__org=org)
-            .select_related("student")
-            .order_by("-pk")[:20],
             events=Event.objects.filter(org=org)
             .select_related("actor")
             .order_by("-pk")[:30],
-            sms=all(messaging("SMS")),
-            wa=all(messaging("WhatsApp")),
         )
-
-
-TWILIO_STATUS_ORDER = {
-    "pending": 0,
-    "accepted": 1,
-    "queued": 1,
-    "sending": 2,
-    "sent": 3,
-    "undelivered": 4,
-    "failed": 4,
-    "delivered": 5,
-}
-
-
-def twilio_signature(auth_token, url, params):
-    payload = url + "".join(f"{k}{params[k]}" for k in sorted(params.keys()))
-    digest = hmac.new(auth_token.encode("utf-8"), payload.encode("utf-8"), hashlib.sha1).digest()
-    return base64.b64encode(digest).decode("ascii")
-
-
-@csrf_exempt
-@require_POST
-def twilio_webhook(request):
-    auth_token = os.getenv("TWILIO_AUTH_TOKEN", "")
-    sig = request.headers.get("X-Twilio-Signature", "")
-    if not auth_token or not sig:
-        return HttpResponse(status=403)
-    full_url = (
-        settings.SITE_URL + request.get_full_path()
-        if settings.SITE_URL
-        else request.build_absolute_uri()
-    )
-    params = {k: request.POST.get(k, "") for k in request.POST.keys()}
-    expected = twilio_signature(auth_token, full_url, params)
-    if not hmac.compare_digest(expected, sig):
-        logger.warning("twilio_webhook_invalid_signature")
-        return HttpResponse(status=403)
-    sid = params.get("MessageSid", "")
-    status = params.get("MessageStatus", "").lower()
-    if not sid or status not in TWILIO_STATUS_ORDER:
-        return HttpResponse(status=400)
-    with transaction.atomic():
-        d = (
-            Delivery.objects.select_for_update()
-            .select_related("student__batch")
-            .filter(remote=sid)
-            .first()
-        )
-        if not d:
-            return HttpResponse(status=404)
-        current_rank = TWILIO_STATUS_ORDER.get(d.state, 0)
-        new_rank = TWILIO_STATUS_ORDER[status]
-        if new_rank >= current_rank:
-            d.state = status
-            d.save(update_fields=["state"])
-            Event.objects.create(
-                org_id=d.student.batch.org_id,
-                label=f"{d.channel} delivery #{d.pk} • {status}",
-            )
-    return HttpResponse(status=204)
 
 
 def local_study(content, task, lang):

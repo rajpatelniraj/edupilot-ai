@@ -17,8 +17,6 @@ from .models import (
     Announcement,
     Assignment,
     Batch,
-    Consent,
-    Delivery,
     Enquiry,
     Exam,
     ExamResult,
@@ -392,47 +390,6 @@ class CoreCoachingFeatureTests(TestCase):
             404,
         )
 
-    @patch("requests.post")
-    def test_bulk_fee_reminders_and_absent_alert(self, send):
-        send.return_value.status_code = 201
-        send.return_value.json.return_value = {"sid": "SM999"}
-        no_consent = Student.objects.create(
-            batch=self.batch, name="NoConsent", phone="9000000009", fee=5000
-        )
-        Consent.objects.create(
-            student=self.student,
-            channel="SMS",
-            allowed=True,
-            actor=self.owner,
-            phone=self.student.phone,
-        )
-        with patch.dict(
-            os.environ,
-            {
-                "TWILIO_ACCOUNT_SID": "AC" + "b" * 32,
-                "TWILIO_AUTH_TOKEN": "tok",
-                "TWILIO_SMS_FROM": "+15551234",
-                "TWILIO_SMS_BODY": "Fee reminder",
-            },
-        ):
-            sent, skipped = operations.bulk_fee_notify(
-                self.owner_m, Student.objects.filter(batch=self.batch), "SMS"
-            )
-            self.assertEqual((sent, skipped), (1, 1))
-            # Absent alert is tracked separately under kind="absent"
-            self.client.post(
-                "/billing/action/",
-                dict(
-                    op="absent_alert",
-                    student=self.student.pk,
-                    channel="SMS",
-                    day=tz.localdate().isoformat(),
-                    agree="yes",
-                ),
-            )
-            self.assertTrue(Delivery.objects.filter(student=self.student, kind="absent").exists())
-            self.assertFalse(Delivery.objects.filter(student=no_consent).exists())
-
     def test_sprint2_edit_views_defaulters_csv_overdue_and_independent_pagination(self):
         # Edit Announcement
         ann = Announcement.objects.create(
@@ -562,8 +519,7 @@ class CoreCoachingFeatureTests(TestCase):
 
     @override_settings(GEMINI_API_KEY="")
     @patch.dict(os.environ, {"OPENAI_API_KEY": "", "GEMINI_API_KEY": ""})
-    @patch("requests.post")
-    def test_sprint3_notice_scoping_doubt_history_instant_mcq_and_bulk_absent(self, send):
+    def test_sprint3_notice_scoping_doubt_history_and_instant_mcq(self):
         # 1. Teacher notice scoping
         other_batch = Batch.objects.create(org=self.org, name="NEET-Only", schedule="4 PM")
         Announcement.objects.create(
@@ -604,41 +560,3 @@ class CoreCoachingFeatureTests(TestCase):
         self.assertContains(hist, "Your recent doubts")
         self.assertContains(hist, "What is Ohm")
         self.assertNotContains(hist, "Draft 5 MCQs")
-
-        # 4. Bulk absent alerts + delivery log on Billing
-        from .models import Attendance
-
-        send.return_value.status_code = 201
-        send.return_value.json.return_value = {"sid": "SMABS1"}
-        today = tz.localdate()
-        Attendance.objects.create(student=self.student, day=today, present=False)
-        Consent.objects.create(
-            student=self.student,
-            channel="SMS",
-            allowed=True,
-            actor=self.owner,
-            phone=self.student.phone,
-        )
-        self.client.force_login(self.owner)
-        with patch.dict(
-            os.environ,
-            {
-                "TWILIO_ACCOUNT_SID": "AC" + "c" * 32,
-                "TWILIO_AUTH_TOKEN": "tok",
-                "TWILIO_SMS_FROM": "+15551234",
-                "TWILIO_SMS_BODY": "Reminder",
-            },
-        ):
-            res = self.client.post(
-                "/billing/action/",
-                dict(
-                    op="bulk_absent_alert",
-                    batch=self.batch.pk,
-                    day=today.isoformat(),
-                    channel="SMS",
-                    agree="yes",
-                ),
-                follow=True,
-            )
-            self.assertContains(res, "1 sent, 0 skipped")
-        self.assertContains(self.client.get("/app/Billing/"), "Recent reminder deliveries")

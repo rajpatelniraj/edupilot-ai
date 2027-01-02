@@ -404,26 +404,6 @@ class Checkout(m.Model):
     cancel_pending = m.BooleanField(default=False)
 
 
-class Delivery(m.Model):
-    student = m.ForeignKey(Student, on_delete=m.PROTECT)
-    channel = m.CharField(max_length=15)
-    kind = m.CharField(max_length=15, default="fee")
-    actor = m.ForeignKey(User, on_delete=m.PROTECT)
-    created = m.DateTimeField(auto_now_add=True)
-    remote = m.CharField(max_length=80, blank=True)
-    state = m.CharField(max_length=30, default="pending")
-    token = m.UUIDField(unique=True)
-
-
-class Consent(m.Model):
-    student = m.ForeignKey(Student, on_delete=m.CASCADE)
-    channel = m.CharField(max_length=15)
-    allowed = m.BooleanField()
-    actor = m.ForeignKey(User, on_delete=m.PROTECT)
-    created = m.DateTimeField(auto_now_add=True)
-    phone = m.CharField(max_length=15)
-
-
 class Event(m.Model):
     org = m.ForeignKey(Institute, on_delete=m.PROTECT)
     label = m.CharField(max_length=128)

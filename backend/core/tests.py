@@ -71,6 +71,23 @@ class CampusTests(TestCase):
             res = self.client.get("/app/" + p + "/")
             self.assertEqual(res.status_code, 200)
             self.assertNotContains(res, "SouthLearner")
+        self.assertEqual(
+            self.client.get("/app/Overview/").context["nav"],
+            [
+                "Overview",
+                "Batches",
+                "Students",
+                "Attendance",
+                "Fees",
+                "Billing",
+                "Enquiries",
+                "Classroom",
+                "Practice",
+                "Exams",
+                "Accounts",
+                "AI Studio",
+            ],
+        )
 
     def test_missing_csrf(self):
         c = Client(enforce_csrf_checks=True)
@@ -248,8 +265,6 @@ class CampusTests(TestCase):
             m.Answer,
             m.Hit,
             m.Checkout,
-            m.Delivery,
-            m.Consent,
             m.Event,
         ]:
             self.assertIn(model, admin.site._registry)

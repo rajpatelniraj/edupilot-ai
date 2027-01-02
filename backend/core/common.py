@@ -79,16 +79,16 @@ def paginate(request, items, per_page=25, param="page"):
     return page_obj, params.urlencode()
 
 
-def build_nav(owner, staff):
+def build_nav(owner, staff, role=None):
     return (
         ["Overview"]
-        + (["Students", "Batches"] if staff else [])
-        + (["Enquiries"] if owner else [])
+        + (["Batches", "Students"] if staff else [])
         + ["Attendance"]
         + (["Fees", "Billing"] if owner or not staff else [])
+        + (["Enquiries"] if owner else [])
         + ["Classroom", "Practice", "Exams"]
         + (["Accounts"] if owner else [])
-        + (["AI Studio"] if staff or not owner else [])
+        + (["AI Studio"] if staff or (role == "Student" if role else not owner) else [])
     )
 
 
@@ -125,16 +125,7 @@ def get_scope(r, include_archived=False):
         .order_by("-pk")
     )
     attendance = Attendance.objects.filter(student__in=students)
-    nav = (
-        ["Overview"]
-        + (["Students", "Batches"] if staff else [])
-        + (["Enquiries"] if owner else [])
-        + ["Attendance"]
-        + (["Fees", "Billing"] if owner or not staff else [])
-        + ["Classroom", "Practice", "Exams"]
-        + (["Accounts"] if owner else [])
-        + (["AI Studio"] if staff or m.role == "Student" else [])
-    )
+    nav = build_nav(owner, staff, role=m.role)
     return dict(
         m=m,
         org=org,

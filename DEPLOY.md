@@ -53,8 +53,6 @@ Optional integrations (turn on when ready):
   - Webhook URL: `https://app.yourdomain.com/hooks/razorpay/PLATFORM/`
 - **Per-institute Razorpay Course Fees:** Institute Owners enter credentials directly inside **Billing → Razorpay gateway settings (encrypted)** — no restart required!
   - Webhook URL for institute ID `N`: `https://app.yourdomain.com/hooks/razorpay/N/`
-- **Twilio SMS / WhatsApp:** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_SMS_FROM`, `TWILIO_SMS_BODY`, `TWILIO_WHATSAPP_FROM`, `TWILIO_WHATSAPP_CONTENT_SID`
-  - Delivery webhook URL (auto-sent as `StatusCallback` when `SITE_URL` is set): `https://app.yourdomain.com/hooks/twilio/`
 
 ## 4. Build, Migrate & Launch
 

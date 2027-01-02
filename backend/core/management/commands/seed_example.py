@@ -26,8 +26,6 @@ from core.models import (
     Assignment,
     Attendance,
     Batch,
-    Consent,
-    Delivery,
     Enquiry,
     Event,
     Exam,
@@ -485,51 +483,12 @@ class Command(BaseCommand):
                 status="done",
             )
 
-            # Consent Logs & Sample Reminder Delivery History (local display only, no API calls)
-            Consent.objects.create(
-                student=aditi, channel="SMS", allowed=True, actor=owner, phone=aditi.phone
-            )
-            Consent.objects.create(
-                student=kabir, channel="WhatsApp", allowed=True, actor=owner, phone=kabir.phone
-            )
-            Consent.objects.create(
-                student=meera, channel="SMS", allowed=False, actor=owner, phone=meera.phone
-            )
-            Delivery.objects.create(
-                student=aditi,
-                channel="SMS",
-                kind="fee",
-                actor=owner,
-                remote="SMDEMO001",
-                state="delivered",
-                token=uuid.uuid4(),
-            )
-            Delivery.objects.create(
-                student=kabir,
-                channel="WhatsApp",
-                kind="absent",
-                actor=owner,
-                remote="SMDEMO002",
-                state="sent",
-                token=uuid.uuid4(),
-            )
-            Delivery.objects.create(
-                student=kabir,
-                channel="SMS",
-                kind="fee",
-                actor=owner,
-                remote="SMDEMO003",
-                state="failed",
-                token=uuid.uuid4(),
-            )
-
             # Activity Audit Log Events
             for label in [
                 "Manual receipt #1 (UPI ₹10,000)",
                 "Receipt voided (duplicate cash corrected)",
                 "PDF notes uploaded • Electrostatics",
                 "Mid-Term Physics marks published",
-                "SMS fee reminder • delivered",
                 "Enquiry converted → Aditi Sharma",
             ]:
                 Event.objects.create(org=org, actor=owner, label=label)

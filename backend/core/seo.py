@@ -57,7 +57,7 @@ LEGAL_DESCRIPTIONS = {
 
 LANDING_FAQS = [
     (
-        "Do I need OpenAI, Razorpay, or Twilio API keys to use EduPilot AI?",
+        "Do I need OpenAI, Gemini, or Razorpay API keys to use EduPilot AI?",
         (
             "No. Admissions, batches, attendance, manual fees (Cash/UPI/Bank), printable receipts, "
             "CSV exports, classroom notes, MCQs, and local AI Studio study tools all work out of "

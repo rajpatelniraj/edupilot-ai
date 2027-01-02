@@ -8,8 +8,6 @@ from .models import (
     Attendance,
     Batch,
     Checkout,
-    Consent,
-    Delivery,
     EmailOTP,
     Enquiry,
     Event,
@@ -222,22 +220,6 @@ class CheckoutAdmin(ReadOnlyAdmin):
     list_filter = ("status", "plan", "org")
     search_fields = ("reference", "remote", "org__name", "student__name")
     list_select_related = ("org", "student", "receipt")
-
-
-@admin.register(Delivery)
-class DeliveryAdmin(ReadOnlyAdmin):
-    list_display = ("id", "student", "channel", "kind", "state", "remote", "created")
-    list_filter = ("channel", "kind", "state", "created")
-    search_fields = ("student__name", "remote", "token")
-    list_select_related = ("student", "actor")
-
-
-@admin.register(Consent)
-class ConsentAdmin(ReadOnlyAdmin):
-    list_display = ("id", "student", "channel", "allowed", "phone", "created")
-    list_filter = ("channel", "allowed", "created")
-    search_fields = ("student__name", "phone")
-    list_select_related = ("student", "actor")
 
 
 @admin.register(Event)

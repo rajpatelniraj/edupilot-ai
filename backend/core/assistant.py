@@ -35,7 +35,7 @@ SYNONYMS = {
     "trial": ["free", "demo", "muft", "try", "sample", "test", "limit", "seats", "30", "डेमो", "फ्री", "ट्रायल"],
     "login": ["signin", "sign", "auth", "otp", "google", "password", "forgot", "reset", "oauth", "verify", "verification", "लॉगिन", "पासवर्ड", "ओटीपी"],
     "signup": ["join", "register", "create", "start", "launch", "account", "institute", "banao", "banaye", "kaise", "शुरू", "रजिस्टर"],
-    "attendance": ["present", "absent", "roll", "mark", "alert", "alerts", "sms", "whatsapp", "twilio", "holiday", "holidays", "हाजिरी", "उपस्थिति"],
+    "attendance": ["present", "absent", "roll", "mark", "holiday", "holidays", "graph", "chart", "हाजिरी", "उपस्थिति"],
     "batch": ["batches", "timetable", "schedule", "slot", "room", "timing", "class", "classes", "बैच", "टाइमटेबल"],
     "student": ["students", "admit", "admission", "admissions", "enrol", "enroll", "csv", "import", "archive", "discount", "scholarship", "छात्र", "एडमिशन"],
     "classroom": ["notes", "pdf", "lesson", "lessons", "homework", "assignment", "assignments", "notice", "notices", "board", "pinned", "नोट्स", "होमवर्क", "नोटिस"],
@@ -122,7 +122,7 @@ def _build_knowledge_base():
                 f"Paid monthly plans in INR are — {plans_text}. "
                 "Once a plan reaches its student seat limit, new admissions pause while all existing students, "
                 "attendance, notes, receipts, and exports remain accessible. Core ERP features work without "
-                "any OpenAI, Razorpay, or Twilio API keys."
+                "any OpenAI, Gemini, or Razorpay API keys."
             ),
             "actions": [
                 {"label": "View Pricing", "href": "#pricing"},
@@ -214,14 +214,12 @@ def _build_knowledge_base():
         },
         {
             "id": "attendance-alerts",
-            "title": "Daily Attendance & Absent Alerts",
+            "title": "Daily Attendance & Visual Graphs",
             "href": "#features",
-            "tags": "attendance present absent mark all alert whatsapp sms twilio consent holiday",
+            "tags": "attendance present absent mark all graph chart analytics holiday",
             "content": (
                 "Load any batch by date, hit Mark All Present in one click, and review the 7-day attendance trend "
-                "on the Owner Overview dashboard. When Twilio WhatsApp/SMS credentials and explicit parent consent "
-                "are configured, send fee reminders and absent alerts (with 24-hour dedupe protection and Twilio "
-                "delivery status webhooks logging delivery state)."
+                "plus visual graphs showing each student's present and absent counts right on Attendance and Overview."
             ),
             "actions": [
                 {"label": "Explore Features", "href": "#features"},

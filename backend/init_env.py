@@ -95,7 +95,7 @@ def main():
     print("  - EMAIL_BACKEND (SMTP), EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD, DEFAULT_FROM_EMAIL")
     print("  - SUPPORT_PHONE, BUSINESS_ADDRESS" + ("" if args.email else ", SUPPORT_EMAIL") + ("" if args.business else ", BUSINESS_NAME"))
     print("  - Optional: GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET, OPENAI_API_KEY or GEMINI_API_KEY")
-    print("  - Optional: RZP_PLATFORM_* (keep ENABLE_LIVE_PAYMENTS=0 until test mode passes), TWILIO_*")
+    print("  - Optional: RZP_PLATFORM_* (keep ENABLE_LIVE_PAYMENTS=0 until test mode passes)")
     return 0
 
 

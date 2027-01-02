@@ -17,7 +17,6 @@ urlpatterns = [
     path("health/", operations.ready),
     path("billing/action/", operations.action),
     path("hooks/razorpay/<str:scope>/", gateway.webhook),
-    path("hooks/twilio/", operations.twilio_webhook, name="twilio_webhook"),
     path("admin/", admin.site.urls),
     path("", v.home),
     path("api/assistant/", assistant.chat, name="assistant_chat"),

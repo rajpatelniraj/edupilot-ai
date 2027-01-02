@@ -206,21 +206,9 @@ Parent या Student के लॉगिन में **Recent marks** दे�
 
 ![भुगतान की स्थिति देखें](docs/screenshots/requests.png)
 
-**4. अनुमति दर्ज करें**
+**4. हाल की गतिविधि जाँचें**
 
-**Fee reminders** में प्राप्तकर्ता और SMS या WhatsApp चुनें। स्पष्ट सहमति मिलने पर ही बॉक्स चेक करके **Record consent** दबाएँ।
-
-![अनुमति दर्ज करें](docs/screenshots/consent.png)
-
-**5. रिमाइंडर भेजें या अनुमति हटाएँ**
-
-प्राप्तकर्ता और चैनल फिर चुनें। अनुमति जाँचकर **Send reminder** दबाएँ। अनुमति वापस लेने पर **Revoke** चुनें। इस उदाहरण में दोनों सेवाएँ बंद हैं।
-
-![रिमाइंडर भेजें या अनुमति हटाएँ](docs/screenshots/reminders.png)
-
-**6. हाल की गतिविधि जाँचें**
-
-**Recent activity** खोलें। यहाँ रसीद बनने और अनुमति दर्ज होने का समय और संबंधित खाता दिखता है।
+**Recent activity** खोलें। यहाँ रसीद बनने और भुगतान/सेटिंग गतिविधि का समय और संबंधित खाता दिखता है।
 
 ![हाल की गतिविधि जाँचें](docs/screenshots/log.png)
 
@@ -409,7 +397,7 @@ Superuser से **/admin/** पर लॉगिन करें। यह स�
 | `backend/core/models.py` | संस्थान, खाते, बैच, विद्यार्थी, भुगतान और अन्य database models |
 | `backend/core/views.py` | Login, permissions, forms, dashboard और AI requests |
 | `backend/core/gateway.py` | Razorpay checkout, subscription, webhook verification और balance |
-| `backend/core/operations.py` | Billing actions, consent, reminders और local study tools |
+| `backend/core/operations.py` | Billing actions और local study tools |
 | `backend/core/migrations/` | Database schema का version history |
 | `backend/core/tests.py`, `backend/core/test_billing.py` | Automated regression tests |
 | `backend/backup.py` | SQLite database की जाँची हुई कॉपी बनाना |
@@ -424,7 +412,6 @@ Local setup बिना API keys के चलेगा। `backend/.env.exampl
 - **Study tools** — बिना key के महत्वपूर्ण वाक्यों का चयन, खाली जगह वाले MCQ और सात दिन की योजना बनती है। विस्तृत AI उत्तरों के लिए OPENAI_API_KEY और वैकल्पिक AI_MODEL चाहिए। छात्र की व्यक्तिगत जानकारी prompt में न डालें।
 - **Billing** — Trial में 30 विद्यार्थी। प्रस्तावित मासिक tiers Basic ₹499 / 100, Professional ₹1,499 / 500 और Premium ₹2,999 / 1,500 हैं। नए admission पर सीमा जाँची जाती है। सदस्यता समाप्त होने पर पुराना डेटा उपलब्ध रहता है।
 - **Razorpay** — Platform subscription के लिए RZP_PLATFORM_KEY, SECRET और WEBHOOK के पूर्ण नाम उदाहरण फ़ाइल में हैं। संबंधित तीन monthly plan IDs सेट करें। कोर्स फीस के लिए संस्थान की अलग merchant credentials लगती हैं। RZP_1_KEY आदि में 1 की जगह Billing पेज का institute ID दें। सार्वजनिक HTTPS staging पर /hooks/razorpay/PLATFORM/ और /hooks/razorpay/1/ जैसे endpoints इस्तेमाल करें। Windows setup live payments बंद रखता है। Review स्थिति में पहले provider ledger से मिलान करें।
-- **SMS और WhatsApp** — Twilio credentials, sender और स्वीकृत template की ज़रूरत है। Billing → Fee reminders में अनुमति दर्ज करने के बाद ही सही recipient को संदेश भेजें। प्रति छात्र प्रति चैनल 24 घंटे में एक reminder की सीमा है। Accepted का अर्थ provider ने request स्वीकार की है। डिलीवरी की अलग जाँच करें।
 
 <a id="backup"></a>
 ## 7. बैकअप और maintenance
@@ -475,7 +462,7 @@ docker compose --env-file backend/.env up -d
 | Port 8000 already in use | पहले से खुला EduPilot terminal देखें। पुराने server को Ctrl+C से बंद करें। |
 | Template या CSS नहीं मिली | पूरा प्रोजेक्ट निकालें। frontend और backend को एक ही parent folder में रखें। |
 | पुराना डेटा नहीं दिख रहा | server रोककर चरण 2 में बताई database location जाँचें। |
-| Payment या SMS बंद है | संबंधित provider configuration देखें। सामान्य admission और फीस रिकॉर्डिंग बिना keys चलती हैं। |
+| Payment बंद है | संबंधित Razorpay configuration देखें। सामान्य admission और फीस रिकॉर्डिंग बिना keys चलती हैं। |
 
 ## 10. Verification
 

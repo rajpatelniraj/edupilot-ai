@@ -14,7 +14,6 @@ from . import crypto, gateway, operations
 from .models import (
     AIDraft,
     Batch,
-    Delivery,
     GatewayConfig,
     Institute,
     Member,
@@ -86,43 +85,6 @@ class ProductionBlockerTests(TestCase):
             with patch.dict(os.environ, {"ENCRYPTION_KEY": ""}):
                 with self.assertRaises(crypto.CryptoError):
                     crypto.encrypt_secret("x")
-
-    def test_twilio_delivery_status_webhook_and_monotonic_state(self):
-        d = Delivery.objects.create(
-            student=self.student,
-            channel="SMS",
-            kind="fee",
-            actor=self.owner,
-            remote="SMTEST123",
-            state="accepted",
-            token=uuid.uuid4(),
-        )
-        anon = Client()
-        with patch.dict(os.environ, {"TWILIO_AUTH_TOKEN": "tw-secret"}):
-            with override_settings(SITE_URL="https://app.example.com"):
-                # Missing/bad sig rejected
-                self.assertEqual(
-                    anon.post("/hooks/twilio/", {"MessageSid": "SMTEST123", "MessageStatus": "sent"}).status_code,
-                    403,
-                )
-
-                def send(status):
-                    params = {"MessageSid": "SMTEST123", "MessageStatus": status}
-                    sig = operations.twilio_signature(
-                        "tw-secret", "https://app.example.com/hooks/twilio/", params
-                    )
-                    return anon.post("/hooks/twilio/", params, HTTP_X_TWILIO_SIGNATURE=sig)
-
-                self.assertEqual(send("sent").status_code, 204)
-                d.refresh_from_db()
-                self.assertEqual(d.state, "sent")
-                self.assertEqual(send("delivered").status_code, 204)
-                d.refresh_from_db()
-                self.assertEqual(d.state, "delivered")
-                # Out-of-order stale status must not downgrade delivered
-                self.assertEqual(send("sent").status_code, 204)
-                d.refresh_from_db()
-                self.assertEqual(d.state, "delivered")
 
     def test_password_reset_and_email_verification(self):
         anon = Client()
