@@ -594,7 +594,16 @@ def desk(r, page="Overview", pk=None):
             attendance.select_related("student").order_by("-day", "student__name"),
             per_page=30,
         )
-        ctx.update(log=log_page, page_obj=log_page, page_qs=log_qs)
+        from .excel_export import build_attendance_analytics
+
+        analytics = build_attendance_analytics(
+            attendance,
+            students,
+            day=ctx.get("day", today),
+            today=today,
+            batch=ctx.get("batch") if staff else None,
+        )
+        ctx.update(log=log_page, page_obj=log_page, page_qs=log_qs, att_analytics=analytics)
 
     if page == "Practice":
         base_qs = Question.objects.filter(batch__in=batches).select_related("batch").order_by("-pk")

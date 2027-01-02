@@ -6,7 +6,16 @@
 <section>
 {% for msg in messages %}<div class="alert alert-{{msg.tags|default:'info'}}" role="{% if 'error' in msg.tags %}alert{% else %}status{% endif %}"><span>{{msg}}</span><button type="button" class="alert-close" aria-label="Dismiss notification">×</button></div>{% endfor %}
 <div class="row"><div><small>{{m.role|upper}} PORTAL</small><h1>{{page}}</h1></div>
-{% if page == 'Overview' and owner %}{% if batches %}<a class="btn" href="/app/Students/#add">＋ Add student</a>{% else %}<a class="btn" href="/app/Batches/#add">＋ Create batch</a>{% endif %}{% endif %}</div>
+<div class="actions">
+{% if page == 'Overview' and staff %}<a class="btn-sm btn-outline-app" href="/export/excel/overview/">Export Excel ↓</a>{% endif %}
+{% if page == 'Students' and staff %}<a class="btn-sm btn-outline-app" href="/export/excel/students/{% if show_archived %}?archived=1{% endif %}">Export Excel ↓</a>{% endif %}
+{% if page == 'Batches' and staff %}<a class="btn-sm btn-outline-app" href="/export/excel/batches/">Export Excel ↓</a>{% endif %}
+{% if page == 'Attendance' %}<a class="btn-sm btn-outline-app" href="/export/excel/attendance/{% if batch %}?batch={{batch.pk}}{% if day %}&amp;day={{day|date:'Y-m-d'}}{% endif %}{% endif %}">Export Excel ↓</a>{% endif %}
+{% if page == 'Fees' and owner %}<a class="btn-sm btn-outline-app" href="/export/excel/fees/">Export Excel ↓</a>{% endif %}
+{% if page == 'Billing' and owner %}<a class="btn-sm btn-outline-app" href="/export/excel/billing/">Export Excel ↓</a>{% endif %}
+{% if page == 'Classroom' %}<a class="btn-sm btn-outline-app" href="/export/excel/classroom/">Export Excel ↓</a>{% endif %}
+{% if page == 'Overview' and owner %}{% if batches %}<a class="btn" href="/app/Students/#add">＋ Add student</a>{% else %}<a class="btn" href="/app/Batches/#add">＋ Create batch</a>{% endif %}{% endif %}
+</div></div>
 
 {% if page == 'Overview' %}
 {% if owner and not count %}<article><h2>Set up your first class</h2><p>Create a teacher login, assign a batch, then enrol students. You can also run a batch yourself.</p><a href="/app/Accounts/#add">Add teacher →</a></article>{% endif %}
@@ -120,6 +129,63 @@
 
 {% if page == 'Attendance' %}
 {% if day_holiday %}<div class="alert alert-warning" role="status"><span>Holiday: {{day_holiday.title}} ({{day_holiday.day}})</span></div>{% endif %}
+{% if att_analytics %}
+<article class="att-analytics">
+  <div class="row">
+    <div>
+      <h2>Attendance Graph{% if att_analytics.day_summary.batch %} · {{att_analytics.day_summary.batch}}{% endif %}</h2>
+      <p>Clear Present vs Absent summary for <strong>{{att_analytics.day_summary.day|date:"d M Y"}}</strong> &amp; last 30 days</p>
+    </div>
+    <div class="att-legend">
+      <span class="att-leg"><i class="dot-present"></i>Present ({{att_analytics.day_summary.present}})</span>
+      <span class="att-leg"><i class="dot-absent"></i>Absent ({{att_analytics.day_summary.absent}})</span>
+      <span class="att-leg"><i class="dot-unmarked"></i>Not Marked ({{att_analytics.day_summary.unmarked}})</span>
+    </div>
+  </div>
+  <div class="att-split-bar" role="img" aria-label="Present {{att_analytics.day_summary.present}}, Absent {{att_analytics.day_summary.absent}}, Not marked {{att_analytics.day_summary.unmarked}}">
+    {% if att_analytics.day_summary.present %}<span class="seg-present" style="width:{{att_analytics.day_summary.present_pct}}%"></span>{% endif %}
+    {% if att_analytics.day_summary.absent %}<span class="seg-absent" style="width:{{att_analytics.day_summary.absent_pct}}%"></span>{% endif %}
+    {% if att_analytics.day_summary.unmarked %}<span class="seg-unmarked" style="width:{{att_analytics.day_summary.unmarked_pct}}%"></span>{% endif %}
+  </div>
+  <div class="att-graph-grid">
+    <div>
+      <h3>7-Day Present vs Absent</h3>
+      <div class="att-daily-chart">
+        {% for d in att_analytics.daily_bars %}
+        <div class="att-day-col" title="{{d.day|date:'d M'}}: {{d.present}} Present, {{d.absent}} Absent">
+          <small>{% if d.total %}{{d.present}}P/{{d.absent}}A{% else %}–{% endif %}</small>
+          <div class="att-stack-track">
+            {% if d.absent %}<div class="stk-absent" style="height:{{d.absent_h}}%"></div>{% endif %}
+            {% if d.present %}<div class="stk-present" style="height:{{d.present_h}}%"></div>{% endif %}
+          </div>
+          <span>{{d.day|date:"D"}}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div>
+      <h3>Student-Wise Attendance (Last 30 Days)</h3>
+      <div class="att-student-chart">
+        {% for sb in att_analytics.student_bars %}
+        <div class="att-stu-row">
+          <div class="att-stu-meta">
+            <a href="/student/{{sb.id}}/"><b>{{sb.name}}</b></a>
+            <span class="badge {% if sb.today_mark == True %}badge-ok{% elif sb.today_mark == False %}badge-bad{% endif %}">{{sb.today_status}}</span>
+          </div>
+          <div class="att-stu-bar-wrap">
+            <div class="att-stu-bar" role="img" aria-label="{{sb.name}}: {{sb.present}} present, {{sb.absent}} absent">
+              {% if sb.present %}<span class="seg-present" style="width:{{sb.present_pct}}%"></span>{% endif %}
+              {% if sb.absent %}<span class="seg-absent" style="width:{{sb.absent_pct}}%"></span>{% endif %}
+            </div>
+            <small>{% if sb.total %}{{sb.present}}P · {{sb.absent}}A · {{sb.rate}}%{% else %}No marks yet{% endif %}</small>
+          </div>
+        </div>
+        {% empty %}<p class="att-empty">No students found for this view.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+</article>
+{% endif %}
 {% if staff %}<article><form class="filter-bar"><select name="batch">{% for b in batches %}<option value="{{b.pk}}" {% if b == batch %}selected{% endif %}>{{b}}</option>{% endfor %}</select><input type="date" name="day" value="{{day|date:'Y-m-d'}}" max="{{today|date:'Y-m-d'}}" required><button>Load</button></form>
 {% if roster %}<div class="actions mark-bar"><button type="button" class="btn-sm btn-outline-app" data-mark-all="yes">Mark All Present</button><button type="button" class="btn-sm btn-outline-app" data-mark-all="no">Mark All Absent</button></div>{% endif %}
 <form method="post" id="attendance-form">{% csrf_token %}{% for s in roster %}<div class="line"><div><b>{{s}}</b>{% if owner and s.mark == False %} <span class="badge badge-bad">Absent</span>{% endif %}</div><div class="radio-group"><label class="radio-pill radio-pill-yes"><input type="radio" required name="{{s.pk}}" value="yes" {% if s.mark == True %}checked{% endif %}> Present</label><label class="radio-pill radio-pill-no"><input type="radio" name="{{s.pk}}" value="no" {% if s.mark == False %}checked{% endif %}> Absent</label></div></div>{% empty %}No students enrolled on this date.{% endfor %}{% if roster %}<div class="actions" style="margin-top:16px"><button>Save Attendance</button></div>{% endif %}</form>

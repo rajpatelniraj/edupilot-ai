@@ -10,7 +10,7 @@ from django.contrib.auth.views import (
 from django.urls import path
 from django.views.generic import TemplateView
 
-from core import academics, assistant, auth_extras, crm, firebase_auth, gateway, operations, sessions
+from core import academics, assistant, auth_extras, crm, excel_export, firebase_auth, gateway, operations, sessions
 from core import views as v
 
 urlpatterns = [
@@ -86,6 +86,7 @@ urlpatterns = [
     path("receipt/<int:pk>/void/", academics.void_payment, name="void_payment"),
     path("export/", v.desk, {"page": "Export"}),
     path("export/defaulters/", academics.export_defaulters, name="export_defaulters"),
+    path("export/excel/<str:module>/", excel_export.export_excel, name="export_excel"),
     path("student/<int:pk>/", academics.student_detail, name="student_detail"),
     path("student/<int:pk>/edit/", crm.edit_student, name="edit_student"),
     path(

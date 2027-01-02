@@ -6,7 +6,7 @@
 <section>
 {% for msg in messages %}<div class="alert alert-{{msg.tags|default:'info'}}" role="{% if 'error' in msg.tags %}alert{% else %}status{% endif %}"><span>{{msg}}</span><button type="button" class="alert-close" aria-label="Dismiss notification">×</button></div>{% endfor %}
 <div class="row"><div><small>ADMISSIONS CRM</small><h1>Enquiries</h1></div>
-<div class="actions"><a class="btn-sm btn-outline-app" href="/app/Enquiries/">All</a>{% for st in statuses %}<a class="btn-sm {% if status_filter == st %}{% else %}btn-outline-app{% endif %}" href="/app/Enquiries/?status={{st|urlencode}}">{{st}}</a>{% endfor %}</div>
+<div class="actions"><a class="btn-sm btn-outline-app" href="/export/excel/enquiries/{% if status_filter %}?status={{status_filter|urlencode}}{% endif %}">Export Excel ↓</a><a class="btn-sm btn-outline-app" href="/app/Enquiries/">All</a>{% for st in statuses %}<a class="btn-sm {% if status_filter == st %}{% else %}btn-outline-app{% endif %}" href="/app/Enquiries/?status={{st|urlencode}}">{{st}}</a>{% endfor %}</div>
 </div>
 <details id="add" {% if form.errors %}open{% endif %}><summary>＋ Add enquiry / lead</summary>
 <form method="post">{% csrf_token %}{{form.as_div}}<button>Save enquiry</button></form>
