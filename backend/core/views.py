@@ -68,9 +68,22 @@ class Headers:
         res = self.next(r)
         res["Cache-Control"] = "no-store"
         if not r.path.startswith("/admin/"):
-            res["Content-Security-Policy"] = (
-                "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
-            )
+            from .firebase_auth import firebase_enabled
+
+            if firebase_enabled() and r.path in ("/login/", "/password/"):
+                res["Content-Security-Policy"] = (
+                    "default-src 'self'; "
+                    "script-src 'self' https://www.gstatic.com https://apis.google.com; "
+                    "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://*.firebaseio.com; "
+                    "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com; "
+                    "style-src 'self' 'unsafe-inline'; "
+                    "img-src 'self' data: https://lh3.googleusercontent.com; "
+                    "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+                )
+            else:
+                res["Content-Security-Policy"] = (
+                    "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+                )
         return res
 
 
@@ -79,9 +92,13 @@ class SignIn(LoginView):
 
     def get_context_data(self, **kwargs):
         from .auth_extras import google_enabled
+        from .firebase_auth import firebase_enabled, firebase_web_config
 
         ctx = super().get_context_data(**kwargs)
         ctx["google_on"] = google_enabled()
+        ctx["firebase_on"] = firebase_enabled()
+        ctx["firebase_cfg"] = firebase_web_config()
+        ctx["csrf_token_value"] = get_token(self.request)
         return ctx
 
     def post(self, r, *a, **kw):

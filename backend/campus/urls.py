@@ -10,7 +10,7 @@ from django.contrib.auth.views import (
 from django.urls import path
 from django.views.generic import TemplateView
 
-from core import academics, assistant, auth_extras, crm, gateway, operations, sessions
+from core import academics, assistant, auth_extras, crm, firebase_auth, gateway, operations, sessions
 from core import views as v
 
 urlpatterns = [
@@ -33,6 +33,8 @@ urlpatterns = [
     path("auth/google/", auth_extras.google_start, name="google_start"),
     path("auth/google/callback/", auth_extras.google_callback, name="google_callback"),
     path("auth/google/unlink/", auth_extras.google_unlink, name="google_unlink"),
+    path("auth/firebase/verify/", firebase_auth.firebase_verify, name="firebase_verify"),
+    path("auth/firebase/unlink/", firebase_auth.firebase_unlink, name="firebase_unlink"),
     path("join/", v.register),
     path("logout/", LogoutView.as_view()),
     path(

@@ -54,7 +54,7 @@ class Members(ReadOnlyAdmin):
     list_display = ("user", "org", "role", "child", "email_verified")
     list_filter = ("role", "org", "email_verified")
     search_fields = ("user__username", "user__email", "org__name")
-    exclude = ("google_sub",)
+    exclude = ("google_sub", "firebase_uid")
     list_select_related = ("user", "org", "child")
 
     def has_delete_permission(self, request, obj=None):

@@ -351,3 +351,10 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 .session-actions-bar form{margin:0}
 .btn-block{width:100%;min-height:42px;justify-content:center}
 @media(max-width:480px){.session-item{flex-wrap:wrap}.session-revoke-form{width:100%}.session-revoke-form button{width:100%}}
+
+/* Firebase Auth inline feedback */
+.auth-fb-status{margin:8px 0 0;padding:9px 12px;border-radius:10px;font-size:12.5px;font-weight:600;line-height:1.4;border:1px solid var(--line)}
+.auth-fb-status.is-error{background:rgba(185,56,44,.08);border-color:rgba(185,56,44,.32);color:#9f2a1f}
+.auth-fb-status.is-ok{background:rgba(20,102,79,.08);border-color:rgba(20,102,79,.32);color:var(--green)}
+body.dark .auth-fb-status.is-error{color:#ffb4ab}
+.fb-email-box{margin-top:8px}

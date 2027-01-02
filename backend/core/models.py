@@ -23,6 +23,7 @@ class Member(m.Model):
     child = m.ForeignKey("Student", null=True, blank=True, on_delete=m.CASCADE)
     email_verified = m.BooleanField(default=False)
     google_sub = m.CharField(max_length=80, blank=True, null=True, unique=True)
+    firebase_uid = m.CharField(max_length=128, blank=True, null=True, unique=True)
 
     def __str__(self):
         return self.user.username
