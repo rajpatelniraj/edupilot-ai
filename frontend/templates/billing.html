@@ -10,10 +10,15 @@
 {% for s in students %}<div class="line"><b>{{s}} · ₹{{s.due}} due</b>{% if s.due > 0 %}<form action="/billing/action/" method="post">{% csrf_token %}<input type="hidden" name="student" value="{{s.pk}}"><button name="op" value="pay" {% if not fee_on %}disabled{% endif %}>Create checkout</button></form>{% endif %}</div>{% empty %}No learners enrolled.{% endfor %}</article>
 <article><h2>Payment requests</h2>{% for c in orders %}<div class="line"><div><b>#{{c.pk}} · {{c.student|default:c.plan}} · ₹{{c.amount}}</b><small>{{c.status|upper}} {% if c.until %} · Cycle ends {{c.until|date:"d M Y"}}{% endif %}{% if c.cancel_pending %} · Cancellation requested{% endif %}</small>
 {% if c.status == 'review' %}Reconcile manually · {{c.reference.hex}}{% endif %}</div>
-{% if c.receipt %}<a href="/receipt/{{c.receipt_id}}/">View receipt ↗</a>{% elif c.status != 'cancelled' and c.status != 'expired' and c.status != 'completed' %}
-<form action="/billing/action/" method="post">{% csrf_token %}<input type="hidden" name="checkout" value="{{c.pk}}">
-{% if c.status == 'created' and c.url %}<a href="{{c.url}}" rel="noopener noreferrer" target="_blank">Open Razorpay ↗</a>{% endif %} <button name="op" value="refresh">Refresh</button>
-{% if owner and c.status == 'active' and not c.cancel_pending %}<label><input type="checkbox" name="agree" value="yes"> Confirm cancellation</label> <button name="op" value="cancel">Cancel at cycle end</button>{% endif %}</form>{% endif %}</div>
+{% if c.receipt %}<a href="/receipt/{{c.receipt_id}}/">View receipt ↗</a>
+{% elif c.status != 'cancelled' and c.status != 'expired' and c.status != 'completed' %}
+<form action="/billing/action/" method="post" class="actions">{% csrf_token %}<input type="hidden" name="checkout" value="{{c.pk}}">
+{% if c.status == 'created' and c.url %}<a class="btn-sm btn-outline-app" href="{{c.url}}" rel="noopener noreferrer" target="_blank">Open Razorpay ↗</a>{% endif %}
+<button name="op" value="refresh" class="btn-sm">Refresh</button>
+{% if owner and c.status == 'active' and not c.cancel_pending %}<label><input type="checkbox" name="agree" value="yes"> Confirm cancellation</label> <button name="op" value="cancel" class="btn-sm btn-danger">Cancel at cycle end</button>{% endif %}
+{% if owner and c.status != 'active' and c.status != 'paid' and c.status != 'authenticated' %}<button name="op" value="remove_checkout" class="btn-sm btn-danger">Remove</button>{% endif %}</form>
+{% elif owner and c.status != 'completed' %}
+<form action="/billing/action/" method="post" class="actions">{% csrf_token %}<input type="hidden" name="checkout" value="{{c.pk}}"><button name="op" value="remove_checkout" class="btn-sm btn-danger">Remove</button></form>{% endif %}</div>
 {% empty %}No checkouts yet.{% endfor %}{% include "pagination.html" with page_obj=ord_page_obj page_qs=ord_page_qs page_param="ord_page" %}</article>
 {% if owner %}
 <details open><summary>Fee reminders</summary><p>SMS {% if sms %}enabled{% else %}off{% endif %} · WhatsApp {% if wa %}enabled{% else %}off{% endif %} · One reminder per channel per learner every 24 hours.</p>

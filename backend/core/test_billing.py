@@ -192,3 +192,73 @@ class Billing(TestCase):
         self.post("pay", student=self.s.pk)
         self.assertFalse(Checkout.objects.exists())
         call.assert_not_called()
+
+    @patch.dict(
+        os.environ,
+        {
+            "RZP_PLATFORM_KEY": "rzp_test_key",
+            "RZP_PLATFORM_SECRET": "sec",
+            "RZP_PLATFORM_WEBHOOK": "wh",
+        },
+    )
+    @patch("requests.request")
+    def test_remove_unpaid_checkout_and_protect_active_or_paid(self, call):
+        call.return_value.status_code = 200
+        call.return_value.json.return_value = {"status": "cancelled"}
+
+        unpaid = Checkout.objects.create(
+            org=self.o,
+            actor=self.u,
+            plan="Basic",
+            plan_id="plan_abc",
+            amount=499,
+            status="created",
+            remote="sub_test123",
+            url="https://rzp.io/rzp/test",
+            reference=uuid.uuid4(),
+        )
+        paid = Checkout.objects.create(
+            org=self.o,
+            actor=self.u,
+            plan="Basic",
+            plan_id="plan_abc",
+            amount=499,
+            status="active",
+            remote="sub_active123",
+            reference=uuid.uuid4(),
+        )
+
+        # Billing page shows Remove only for unpaid checkout
+        page = self.client.get("/app/Billing/")
+        self.assertContains(page, "remove_checkout")
+
+        # Cannot remove active/paid checkout
+        self.post("remove_checkout", checkout=paid.pk)
+        self.assertTrue(Checkout.objects.filter(pk=paid.pk).exists())
+
+        # Can remove unpaid checkout (cancels remote Razorpay sub first)
+        self.post("remove_checkout", checkout=unpaid.pk)
+        self.assertFalse(Checkout.objects.filter(pk=unpaid.pk).exists())
+        call.assert_called_once()
+        self.assertIn("subscriptions/sub_test123/cancel", call.call_args.args[1])
+
+        # Non-owner blocked (404)
+        other_user = User.objects.create_user("bill_parent", password="StrongPassword123!")
+        Member.objects.create(org=self.o, user=other_user, role="Parent", child=self.s)
+        cp = Client()
+        cp.force_login(other_user)
+        rem = Checkout.objects.create(
+            org=self.o,
+            actor=self.u,
+            plan="Basic",
+            amount=499,
+            status="cancelled",
+            reference=uuid.uuid4(),
+        )
+        self.assertEqual(
+            cp.post("/billing/action/", {"op": "remove_checkout", "checkout": rem.pk}).status_code,
+            404,
+        )
+        self.assertTrue(Checkout.objects.filter(pk=rem.pk).exists())
+        self.post("remove_checkout", checkout=rem.pk)
+        self.assertFalse(Checkout.objects.filter(pk=rem.pk).exists())

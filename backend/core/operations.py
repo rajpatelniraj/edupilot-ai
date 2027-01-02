@@ -337,6 +337,37 @@ def action(r):
                 qs = qs.filter(student__in=students)
             c = get_object_or_404(qs, pk=number(r, "checkout"))
             g.sync(c.pk, op)
+        elif op == "remove_checkout":
+            if not owner:
+                raise Http404
+            c = get_object_or_404(Checkout, pk=number(r, "checkout"), org=m.org)
+            protected = ("active", "paid", "completed", "authenticated")
+            if c.receipt_id or c.status in protected:
+                raise g.Problem("Paid or active payment requests cannot be removed.")
+            gw_scope = m.org_id if c.student_id else "PLATFORM"
+            if c.remote and c.status in ("created", "issued", "pending") and g.enabled(gw_scope):
+                try:
+                    if c.remote.startswith("sub_"):
+                        g.api(gw_scope, f"subscriptions/{c.remote}/cancel", {"cancel_at_cycle_end": 0})
+                    elif c.remote.startswith("plink_"):
+                        g.api(gw_scope, f"payment_links/{c.remote}/cancel", {})
+                except g.Problem:
+                    logger.warning("checkout_remote_cancel_skipped id=%s", c.pk)
+            with transaction.atomic():
+                c = get_object_or_404(
+                    Checkout.objects.select_for_update(), pk=c.pk, org=m.org
+                )
+                if c.receipt_id or c.status in protected:
+                    raise g.Problem("Paid or active payment requests cannot be removed.")
+                cid = c.pk
+                target = c.student.name if c.student_id else (c.plan or "Checkout")
+                c.delete()
+                Event.objects.create(
+                    org=m.org,
+                    actor=r.user,
+                    label=f"Removed unpaid payment request #{cid} ({target})",
+                )
+            messages.success(r, f"Payment request #{cid} removed.")
         else:
             raise Http404
     except g.Problem as e:
