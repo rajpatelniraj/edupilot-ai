@@ -109,11 +109,15 @@ DEBUG = False
 from django.core.management.utils import get_random_secret_key
 
 SECRET_KEY = os.environ["SECRET_KEY"] if PROD else get_random_secret_key()
+_render_host = os.getenv("RENDER_EXTERNAL_HOSTNAME", "").strip()
+_hosts_env = os.getenv("HOSTS", "")
 ALLOWED_HOSTS = (
-    [h.strip() for h in os.environ["HOSTS"].split(",") if h.strip()]
+    [h.strip() for h in _hosts_env.split(",") if h.strip()]
     if PROD
     else ["localhost", "127.0.0.1", "testserver"]
 )
+if PROD and _render_host and _render_host not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_render_host)
 _csrf_origins = os.getenv("CSRF_TRUSTED_ORIGINS", "")
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in _csrf_origins.split(",") if o.strip()]
 if PROD and not CSRF_TRUSTED_ORIGINS:
@@ -179,6 +183,7 @@ WHITENOISE_USE_FINDERS = not PROD
 MIDDLEWARE.append("core.views.Headers")
 MIDDLEWARE.append("core.sessions.SessionTrackerMiddleware")
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = SECURE_SSL_REDIRECT = PROD
+SECURE_REDIRECT_EXEMPT = [r"^health/$"]
 if PROD:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_HSTS_SECONDS = 31536000
@@ -214,8 +219,13 @@ EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "1") == "1"
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "noreply@edupilot.local")
 
-SITE_URL = os.getenv("SITE_URL", "").rstrip("/")
-SITE_DOMAIN = os.getenv("SITE_DOMAIN", "")
+SITE_URL = (
+    os.getenv("SITE_URL", "").strip()
+    or (f"https://{_render_host}" if PROD and _render_host else "")
+).rstrip("/")
+SITE_DOMAIN = os.getenv("SITE_DOMAIN", "").strip() or (
+    _render_host if PROD else ""
+)
 SHOW_GATEWAY_SETTINGS = os.getenv("SHOW_GATEWAY_SETTINGS") == "1"
 ALLOW_DEV_SUBSCRIPTION = (
     (not PROD)

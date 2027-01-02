@@ -128,3 +128,16 @@ Run the built-in concurrency smoke benchmark against your staging/prod `/health/
 ```bash
 python3 backend/load_test.py --url https://app.yourdomain.com/health/ --users 50 --requests 200
 ```
+
+## 8. Option B: Free Render + Neon + Upstash Deploy
+
+Use [`render.yaml`](render.yaml) (at repo root) with permanent free tiers (**avoid Render's free Postgres**, which expires after 30 days):
+
+1. Push this repo to a **private GitHub repository**.
+2. Create a free PostgreSQL database at **Neon** (`DATABASE_URL` ending with `?sslmode=require`).
+3. Create a free Redis instance at **Upstash** (`REDIS_URL` starting with `rediss://`).
+4. In **Render → New → Blueprint**, connect your GitHub repo (`render.yaml` auto-configures `Dockerfile`, `RUN_MIGRATE=1`, `GUNICORN_WORKERS=1`, `GUNICORN_THREADS=4`, `AI_ASYNC=0`, `CONN_MAX_AGE=0`, and `/health/`).
+5. Fill the `sync: false` secrets in Render Dashboard (`SECRET_KEY` ≥ 50 chars, `ENCRYPTION_KEY`, `DATABASE_URL`, `REDIS_URL`, `EMAIL_*`, `GEMINI_API_KEY`, `FIREBASE_*`, `SUPPORT_*`, `RZP_*`).
+   - `HOSTS`, `SITE_URL`, and `SITE_DOMAIN` auto-default from `RENDER_EXTERNAL_HOSTNAME` if left blank (set them explicitly once you attach a custom domain).
+6. Add `<your-app>.onrender.com` to **Firebase Console → Authentication → Settings → Authorized Domains**.
+7. *Note:* Render Free spins down after 15 min idle (~30–60s cold start) and uses ephemeral disk (`media/` resets on redeploy while all Neon Postgres records stay safe). For 24/7 always-on production with 50+ institutes, use Option A (`compose.yaml` on Oracle Cloud Always Free or a 4 GB VPS).

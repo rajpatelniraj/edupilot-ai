@@ -14,4 +14,5 @@ RUN PRODUCTION=1 \
     python manage.py collectstatic --noinput
 USER campus
 ENV PRODUCTION=1 GUNICORN_WORKERS=2 GUNICORN_THREADS=4 GUNICORN_TIMEOUT=60
-CMD ["sh","-c","exec gunicorn campus.wsgi:application --bind 0.0.0.0:8000 --worker-class gthread --workers ${GUNICORN_WORKERS:-2} --threads ${GUNICORN_THREADS:-4} --worker-tmp-dir /dev/shm --timeout ${GUNICORN_TIMEOUT:-60} --graceful-timeout 30 --keep-alive 5 --max-requests 1000 --max-requests-jitter 100 --access-logfile -"]
+EXPOSE 8000
+CMD ["sh","-c","if [ \"${RUN_MIGRATE:-0}\" = \"1\" ]; then python manage.py migrate --noinput; fi; exec gunicorn campus.wsgi:application --bind 0.0.0.0:${PORT:-8000} --worker-class gthread --workers ${GUNICORN_WORKERS:-2} --threads ${GUNICORN_THREADS:-4} --worker-tmp-dir /dev/shm --timeout ${GUNICORN_TIMEOUT:-60} --graceful-timeout 30 --keep-alive 5 --max-requests 1000 --max-requests-jitter 100 --access-logfile -"]

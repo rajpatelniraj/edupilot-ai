@@ -1,0 +1,106 @@
+services:
+  - type: web
+    name: edupilot-ai
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health/
+    autoDeploy: true
+    envVars:
+      - key: PRODUCTION
+        value: "1"
+      - key: RUN_MIGRATE
+        value: "1"
+      - key: GUNICORN_WORKERS
+        value: "1"
+      - key: GUNICORN_THREADS
+        value: "4"
+      - key: GUNICORN_TIMEOUT
+        value: "60"
+      - key: CONN_MAX_AGE
+        value: "0"
+      - key: AI_ASYNC
+        value: "0"
+      - key: TRUSTED_PROXY_COUNT
+        value: "1"
+      - key: ALLOW_SIGNUP
+        value: "1"
+      - key: ENABLE_LIVE_PAYMENTS
+        value: "0"
+      - key: SHOW_GATEWAY_SETTINGS
+        value: "0"
+      - key: ALLOW_DEV_SUBSCRIPTION
+        value: "0"
+      - key: LOG_LEVEL
+        value: INFO
+      # Secrets & external services (set manually in Render Dashboard — NEVER commit real values)
+      # SECRET_KEY must be >= 50 chars (use python -c "import secrets; print(secrets.token_hex(48))")
+      - key: SECRET_KEY
+        sync: false
+      # ENCRYPTION_KEY must be a valid Fernet key
+      - key: ENCRYPTION_KEY
+        sync: false
+      # Neon PostgreSQL connection string (include ?sslmode=require)
+      - key: DATABASE_URL
+        sync: false
+      # Upstash Redis URL (rediss://...) — optional, falls back to locmem if blank
+      - key: REDIS_URL
+        sync: false
+      # Optional: override RENDER_EXTERNAL_HOSTNAME once you attach a custom domain
+      - key: HOSTS
+        sync: false
+      - key: SITE_URL
+        sync: false
+      - key: SITE_DOMAIN
+        sync: false
+      # Email OTP & Password Reset (Gmail SMTP)
+      - key: EMAIL_BACKEND
+        value: django.core.mail.backends.smtp.EmailBackend
+      - key: EMAIL_HOST
+        value: smtp.gmail.com
+      - key: EMAIL_PORT
+        value: "587"
+      - key: EMAIL_USE_TLS
+        value: "1"
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      # Gemini AI Studio & Landing Assistant
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      # Firebase Google Sign-In (add <your-app>.onrender.com to Firebase Authorized Domains)
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_API_KEY
+        sync: false
+      - key: FIREBASE_AUTH_DOMAIN
+        sync: false
+      - key: FIREBASE_APP_ID
+        sync: false
+      # Legal / Contact page details
+      - key: BUSINESS_NAME
+        value: EduPilot AI
+      - key: SUPPORT_EMAIL
+        sync: false
+      - key: SUPPORT_PHONE
+        sync: false
+      - key: BUSINESS_ADDRESS
+        sync: false
+      # Razorpay Subscriptions (Test mode first; set ENABLE_LIVE_PAYMENTS=1 only after KYC)
+      - key: RZP_PLATFORM_KEY
+        sync: false
+      - key: RZP_PLATFORM_SECRET
+        sync: false
+      - key: RZP_PLATFORM_WEBHOOK
+        sync: false
+      - key: RZP_PLAN_BASIC
+        sync: false
+      - key: RZP_PLAN_PROFESSIONAL
+        sync: false
+      - key: RZP_PLAN_PREMIUM
+        sync: false
