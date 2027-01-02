@@ -71,6 +71,7 @@ class Headers:
             from .firebase_auth import firebase_enabled
 
             if firebase_enabled() and r.path in ("/login/", "/password/"):
+                res["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"
                 res["Content-Security-Policy"] = (
                     "default-src 'self'; "
                     "script-src 'self' https://www.gstatic.com https://apis.google.com; "

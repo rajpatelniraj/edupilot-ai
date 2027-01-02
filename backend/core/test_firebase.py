@@ -103,10 +103,14 @@ class FirebaseAuthTests(TestCase):
         login_page = self.client.get("/login/")
         self.assertEqual(login_page.status_code, 200)
         self.assertIn("https://www.gstatic.com", login_page["Content-Security-Policy"])
+        self.assertEqual(
+            login_page["Cross-Origin-Opener-Policy"], "same-origin-allow-popups"
+        )
         self.assertContains(login_page, "firebase_auth.js")
 
         landing = self.client.get("/")
         self.assertNotIn("gstatic.com", landing["Content-Security-Policy"])
+        self.assertEqual(landing["Cross-Origin-Opener-Policy"], "same-origin")
 
     @override_settings(**FB_SETTINGS)
     def test_valid_rs256_token_links_login_tracks_session_and_unlinks(self):
