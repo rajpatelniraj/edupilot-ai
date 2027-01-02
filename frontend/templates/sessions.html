@@ -1,0 +1,80 @@
+{% extends "base.html" %}{% load static %}{% block body %}
+<main class="auth-split">
+  <div class="auth-brand-panel no-print">
+    <a class="auth-brand-logo" href="/"><img src="{% static 'icon.svg' %}" alt="EduPilot AI" width="40" height="40"><span>EduPilot <span class="auth-pill">AI</span></span></a>
+    <div class="auth-brand-copy">
+      <span class="auth-eyebrow">Device Security</span>
+      <h2>See Every Device Signed Into Your Account.</h2>
+      <p>Sign out an unfamiliar phone or laptop immediately, or log out everywhere in one click.</p>
+      <div class="auth-feature-grid">
+        <div class="auth-feat-pill"><span>✓</span>Instant Revocation (DB + Cache)</div>
+        <div class="auth-feat-pill"><span>✓</span>Raw Session Tokens Never Exposed</div>
+        <div class="auth-feat-pill"><span>✓</span>One-Click Logout All Devices</div>
+      </div>
+    </div>
+    <div class="auth-brand-foot">EduPilot AI · Active Session Control</div>
+  </div>
+  <div class="auth-form-pane">
+    <button id="theme" class="auth-theme-btn no-print" type="button" aria-label="Toggle dark mode" title="Toggle theme">◐</button>
+    <article class="auth-card session-card">
+      <a class="logo auth-mobile-logo" href="/" style="color:var(--ink)"><img src="{% static 'icon.svg' %}" alt="EduPilot AI logo">EduPilot <i>AI</i></a>
+
+      {% for msg in messages %}<div class="alert alert-{{msg.tags|default:'info'}}" role="{% if 'error' in msg.tags %}alert{% else %}status{% endif %}"><span>{{msg}}</span><button type="button" class="alert-close" aria-label="Dismiss notification">×</button></div>{% endfor %}
+
+      <div class="auth-head">
+        <h1>Active Sessions</h1>
+        <p class="auth-sub">{{total_count}} active device{{total_count|pluralize}} signed in as <strong>{{user.username}}</strong>.</p>
+      </div>
+
+      <div class="session-list">
+        {% for s in sessions %}
+        <div class="session-item {% if s.is_current %}is-current{% endif %}">
+          <div class="session-icon" aria-hidden="true">
+            {% if s.kind == 'mobile' %}
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+            {% else %}
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            {% endif %}
+          </div>
+          <div class="session-meta">
+            <div class="session-title-row">
+              <strong>{{s.device}}</strong>
+              {% if s.is_current %}<span class="badge badge-ok">This Device</span>{% endif %}
+            </div>
+            <small>IP: {{s.ip}} · Last Active {{s.last_seen|date:"d M Y, H:i"}}</small>
+            <small>Signed In {{s.created|date:"d M Y, H:i"}}</small>
+          </div>
+          <form method="post" action="/sessions/{{s.id}}/revoke/" class="session-revoke-form">
+            {% csrf_token %}
+            <button type="submit" class="btn-sm btn-outline-app">{% if s.is_current %}Sign Out{% else %}Revoke{% endif %}</button>
+          </form>
+        </div>
+        {% empty %}
+        <p class="auth-sub">No active sessions found.</p>
+        {% endfor %}
+      </div>
+
+      <div class="session-actions-bar">
+        {% if other_count > 0 %}
+        <form method="post" action="/sessions/logout-all/">
+          {% csrf_token %}
+          <input type="hidden" name="keep_current" value="1">
+          <button type="submit" class="btn-outline-app btn-block">Log Out Other Devices ({{other_count}})</button>
+        </form>
+        {% endif %}
+        <form method="post" action="/sessions/logout-all/">
+          {% csrf_token %}
+          <input type="hidden" name="keep_current" value="0">
+          <button type="submit" class="btn-danger btn-block">Log Out All Devices</button>
+        </form>
+      </div>
+
+      <div class="auth-divider"><span>Quick Links</span></div>
+      <div class="auth-quick-links">
+        <a class="btn-sm btn-outline-app" href="/password/">← Account &amp; Password</a>
+        <a class="btn-sm btn-outline-app" href="/">Dashboard</a>
+      </div>
+    </article>
+  </div>
+</main>
+{% endblock %}

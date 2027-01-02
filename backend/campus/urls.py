@@ -10,7 +10,7 @@ from django.contrib.auth.views import (
 from django.urls import path
 from django.views.generic import TemplateView
 
-from core import academics, assistant, auth_extras, crm, gateway, operations
+from core import academics, assistant, auth_extras, crm, gateway, operations, sessions
 from core import views as v
 
 urlpatterns = [
@@ -41,6 +41,9 @@ urlpatterns = [
             template_name="auth.html", success_url="/", extra_context={"change": True}
         ),
     ),
+    path("sessions/", sessions.active_sessions, name="active_sessions"),
+    path("sessions/<int:pk>/revoke/", sessions.revoke_session, name="revoke_session"),
+    path("sessions/logout-all/", sessions.logout_all_sessions, name="logout_all_sessions"),
     path(
         "password/reset/",
         PasswordResetView.as_view(

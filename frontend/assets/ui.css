@@ -336,3 +336,18 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   .ep-reveal{opacity:1!important;transform:none!important}
 }
+
+/* Active Sessions & Devices */
+.auth-card.session-card{max-width:560px}
+.session-list{display:grid;gap:10px;margin:12px 0 16px}
+.session-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);transition:border-color .16s ease}
+.session-item.is-current{border-color:var(--green);background:rgba(20,102,79,.06)}
+.session-icon{flex:0 0 40px;width:40px;height:40px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--green);display:grid;place-items:center}
+.session-meta{flex:1 1 auto;min-width:0;display:grid;gap:2px}
+.session-title-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:14px}
+.session-meta small{color:var(--mute);font-size:12px;line-height:1.35}
+.session-revoke-form{flex:0 0 auto;margin:0}
+.session-actions-bar{display:grid;gap:8px;margin-top:6px}
+.session-actions-bar form{margin:0}
+.btn-block{width:100%;min-height:42px;justify-content:center}
+@media(max-width:480px){.session-item{flex-wrap:wrap}.session-revoke-form{width:100%}.session-revoke-form button{width:100%}}

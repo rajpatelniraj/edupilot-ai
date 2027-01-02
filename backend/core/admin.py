@@ -27,6 +27,7 @@ from .models import (
     ScheduleSlot,
     Student,
     Submission,
+    UserSession,
 )
 
 
@@ -66,6 +67,14 @@ class EmailOTPAdmin(ReadOnlyAdmin):
     list_filter = ("purpose", "used", "created")
     search_fields = ("user__username", "email")
     exclude = ("code_hash",)
+
+
+@admin.register(UserSession)
+class UserSessionAdmin(ReadOnlyAdmin):
+    list_display = ("id", "user", "device", "ip", "created", "last_seen")
+    list_filter = ("created", "last_seen")
+    search_fields = ("user__username", "device", "ip")
+    exclude = ("session_key",)
 
 
 @admin.register(Batch)

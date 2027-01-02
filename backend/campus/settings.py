@@ -165,6 +165,7 @@ STORAGES = {
 MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
 WHITENOISE_USE_FINDERS = not PROD
 MIDDLEWARE.append("core.views.Headers")
+MIDDLEWARE.append("core.sessions.SessionTrackerMiddleware")
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = SECURE_SSL_REDIRECT = PROD
 if PROD:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

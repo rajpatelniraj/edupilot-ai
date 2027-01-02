@@ -46,6 +46,21 @@ class EmailOTP(m.Model):
         return f"OTP #{self.pk} · {self.purpose} · {'used' if self.used else 'open'}"
 
 
+class UserSession(m.Model):
+    user = m.ForeignKey(User, on_delete=m.CASCADE, related_name="tracked_sessions")
+    session_key = m.CharField(max_length=40, unique=True)
+    device = m.CharField(max_length=80, default="Browser")
+    ip = m.CharField(max_length=45, blank=True)
+    created = m.DateTimeField(auto_now_add=True)
+    last_seen = m.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-last_seen", "-pk"]
+
+    def __str__(self):
+        return f"{self.user.username} · {self.device}"
+
+
 class GatewayConfig(m.Model):
     org = m.OneToOneField(Institute, on_delete=m.CASCADE, related_name="gateway_config")
     key_id = m.CharField(max_length=64, blank=True)

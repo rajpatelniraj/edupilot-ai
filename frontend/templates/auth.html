@@ -81,7 +81,11 @@
       {% endif %}
 
       {% if change %}
-      <div class="auth-quick-links"><a class="btn-sm btn-outline-app" href="/">← Back To Dashboard</a></div>
+      <details class="void-box"><summary>Active Sessions &amp; Devices</summary>
+        <p>Review browsers and phones signed into your account, revoke individual devices, or log out everywhere at once.</p>
+        <p><a class="btn-sm btn-outline-app" href="/sessions/">Manage Active Sessions →</a></p>
+      </details>
+      <div class="auth-quick-links"><a class="btn-sm btn-outline-app" href="/">← Back To Dashboard</a><a class="btn-sm btn-outline-app" href="/sessions/">Active Sessions</a></div>
       {% else %}
       <div class="auth-divider"><span>Quick Links</span></div>
       <div class="auth-quick-links">
