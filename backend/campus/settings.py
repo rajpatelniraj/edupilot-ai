@@ -92,6 +92,18 @@ import os
 
 import dj_database_url
 
+_env_file = BASE_DIR / ".env"
+if _env_file.exists():
+    for _line in _env_file.read_text(encoding="utf-8").splitlines():
+        _s = _line.strip()
+        if not _s or _s.startswith("#") or "=" not in _s:
+            continue
+        _k, _, _v = _s.partition("=")
+        _k = _k.strip()
+        _v = _v.strip().strip('"').strip("'")
+        if _k:
+            os.environ.setdefault(_k, _v)
+
 PROD = os.getenv("PRODUCTION") == "1"
 DEBUG = False
 from django.core.management.utils import get_random_secret_key
