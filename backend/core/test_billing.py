@@ -262,14 +262,18 @@ class Billing(TestCase):
                     self.post("dev_activate", plan="Basic", agree="yes").status_code, 404
                 )
 
-        # Works cleanly in local dev mode (switches plan, cancels, removes)
+        # Works cleanly in local dev mode ONLY for Basic (₹499); Pro/Premium stay on Razorpay
         with override_settings(PROD=False, ALLOW_DEV_SUBSCRIPTION=True):
             with patch.dict(os.environ, {"ENABLE_LIVE_PAYMENTS": "0"}):
-                self.assertContains(self.client.get("/app/Billing/"), "Start Subscription")
+                page = self.client.get("/app/Billing/")
+                self.assertContains(page, "Start Subscription", count=1)
+                self.assertContains(page, "Choose plan", count=2)
+                self.post("dev_activate", plan="Professional", agree="yes")
+                self.assertEqual(g.capacity(self.o), 30)
+                self.post("dev_activate", plan="Premium", agree="yes")
+                self.assertEqual(g.capacity(self.o), 30)
                 self.post("dev_activate", plan="Basic", agree="yes")
                 self.assertEqual(g.capacity(self.o), 100)
-                self.post("dev_activate", plan="Professional", agree="yes")
-                self.assertEqual(g.capacity(self.o), 500)
                 active_c = Checkout.objects.get(org=self.o, status="active")
                 self.post("cancel", checkout=active_c.pk, agree="yes")
                 self.assertEqual(g.capacity(self.o), 30)

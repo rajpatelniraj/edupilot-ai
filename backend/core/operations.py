@@ -103,8 +103,10 @@ def action(r):
             if r.POST.get("agree") != "yes":
                 raise g.Problem("Confirm the billing terms.")
             plan = r.POST.get("plan", "")
-            if plan not in g.PLANS:
-                raise g.Problem("Invalid plan.")
+            if plan != "Basic" or plan not in g.PLANS:
+                raise g.Problem(
+                    "Instant preview is available only for the Basic (₹499) plan. Use Razorpay checkout for other plans."
+                )
             price, seat_limit = g.PLANS[plan]
             with transaction.atomic():
                 active_count = Student.objects.filter(
