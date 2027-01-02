@@ -224,7 +224,7 @@ FIREBASE_API_KEY = os.getenv("FIREBASE_API_KEY", "").strip()
 FIREBASE_AUTH_DOMAIN = os.getenv("FIREBASE_AUTH_DOMAIN", "").strip()
 FIREBASE_APP_ID = os.getenv("FIREBASE_APP_ID", "").strip()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 AI_ASYNC = os.getenv("AI_ASYNC", "0") == "1"
 BUSINESS_NAME = os.getenv("BUSINESS_NAME", "EduPilot AI")
 SUPPORT_EMAIL = os.getenv("SUPPORT_EMAIL", "")

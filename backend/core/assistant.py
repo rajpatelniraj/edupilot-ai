@@ -479,7 +479,7 @@ def _call_gemini(query, history, retrieved):
     api_key = os.getenv("GEMINI_API_KEY") or getattr(settings, "GEMINI_API_KEY", "")
     model = (
         os.getenv("GEMINI_MODEL")
-        or getattr(settings, "GEMINI_MODEL", "gemini-2.0-flash")
+        or getattr(settings, "GEMINI_MODEL", "gemini-3.5-flash-lite")
     )
     if not api_key or not re.fullmatch(r"[A-Za-z0-9._\-]{1,64}", model):
         return None
