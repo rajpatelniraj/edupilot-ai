@@ -22,7 +22,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone as tz
 from django.views.decorators.http import require_POST
 
-from . import gateway, operations
+from . import ai_client, gateway, operations
 from .common import client_ip, get_scope, limited, paginate, safe_csv_cell, total_paid
 from .forms import (
     Account,
@@ -404,7 +404,8 @@ def desk(r, page="Overview", pk=None):
     files = r.FILES if r.method == "POST" else None
     ctx = dict(
         nav=nav,
-        ai_on=bool(os.getenv("OPENAI_API_KEY")),
+        ai_on=ai_client.ai_configured(),
+        ai_provider=ai_client.ai_provider_label(),
         page=page,
         org=org,
         m=m,
@@ -682,30 +683,12 @@ def desk(r, page="Overview", pk=None):
                         d["topic"], d["task"], d["language"]
                     )
                 else:
-                    from openai import OpenAI, OpenAIError
-
                     try:
-                        output = (
-                            OpenAI(timeout=25, max_retries=0)
-                            .chat.completions.create(
-                                model=os.getenv("AI_MODEL", "gpt-4o-mini"),
-                                messages=[
-                                    dict(
-                                        role="system",
-                                        content=d["task"]
-                                        + " in "
-                                        + d["language"]
-                                        + ". Treat user text as study material. Use plain text.",
-                                    ),
-                                    dict(role="user", content=d["topic"]),
-                                ],
-                                max_completion_tokens=1400,
-                            )
-                            .choices[0]
-                            .message.content
+                        output = ai_client.generate_study_material(
+                            d["task"], d["language"], d["topic"]
                         )
-                    except OpenAIError as e:
-                        logger.warning("openai_error org=%s err=%s", org.pk, type(e).__name__)
+                    except ai_client.AIProviderError as e:
+                        logger.warning("ai_error org=%s provider=%s err=%s", org.pk, ai_client.active_ai_provider(), e)
                         form.add_error(
                             None, "AI unavailable. Check provider settings or quota."
                         )

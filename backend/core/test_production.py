@@ -1,7 +1,7 @@
 import os
 import re
 import uuid
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from cryptography.fernet import Fernet
 from django.contrib.auth.models import User
@@ -212,3 +212,21 @@ class ProductionBlockerTests(TestCase):
             with patch("core.common.cache.add", side_effect=RuntimeError("redis down")):
                 self.assertFalse(limited("rl-fallback-key", 1))
                 self.assertTrue(limited("rl-fallback-key", 1))
+
+    @patch.dict(os.environ, {"OPENAI_API_KEY": "", "GEMINI_API_KEY": "gem-studio-fake"})
+    @patch("core.ai_client.requests.post")
+    def test_ai_studio_and_worker_use_gemini(self, post):
+        mock_res = MagicMock()
+        mock_res.status_code = 200
+        mock_res.json.return_value = {
+            "candidates": [{"content": {"parts": [{"text": "Gemini drafted study notes"}]}}]
+        }
+        post.return_value = mock_res
+        res = self.client.post(
+            "/app/AI%20Studio/",
+            dict(task="Summarize notes", language="English", topic="Ohm law states V = I R."),
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, "Submitted text goes to Gemini.")
+        self.assertContains(res, "Gemini drafted study notes")
+        self.assertEqual(post.call_args.kwargs["headers"]["x-goog-api-key"], "gem-studio-fake")

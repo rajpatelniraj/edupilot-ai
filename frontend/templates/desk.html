@@ -33,7 +33,7 @@
 
 {% if form %}
 <details id="add" {% if form.errors or page == 'AI Studio' %}open{% endif %}><summary>{% if page == 'Fees' %}＋ Record payment{% elif page == 'Classroom' %}＋ Publish notes{% elif page == 'Practice' %}＋ Add a question{% elif page == 'AI Studio' %}✦ {% if m.role == 'Student' %}Ask a doubt{% else %}Study material{% endif %}{% else %}＋ New entry{% endif %}</summary>
-{% if page == 'AI Studio' %}<p>{% if ai_on %}Submitted text goes to OpenAI.{% else %}AI is off. Run local note extraction, fill-in-the-blank MCQs and a seven-day plan using your text. For MCQs paste several sentences.{% endif %} Never paste student details. Review generated work before sharing.</p>{% elif page == 'Accounts' %}<p>Share credentials privately and ask users to change their passwords. Teachers see their assigned batches.</p>{% elif page == 'Students' and not batches %}<a href="/app/Batches/#add">Create a batch first →</a>{% endif %}
+{% if page == 'AI Studio' %}<p>{% if ai_on %}Submitted text goes to {{ai_provider}}.{% else %}AI is off. Run local note extraction, fill-in-the-blank MCQs and a seven-day plan using your text. For MCQs paste several sentences.{% endif %} Never paste student details. Review generated work before sharing.</p>{% elif page == 'Accounts' %}<p>Share credentials privately and ask users to change their passwords. Teachers see their assigned batches.</p>{% elif page == 'Students' and not batches %}<a href="/app/Batches/#add">Create a batch first →</a>{% endif %}
 <form method="post" {% if page == 'Students' or page == 'Classroom' %}enctype="multipart/form-data"{% endif %}>{% csrf_token %}{{form.as_div}}<button>{% if page == 'AI Studio' %}Generate{% else %}Save{% endif %}</button></form></details>
 {% endif %}
 

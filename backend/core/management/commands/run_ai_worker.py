@@ -8,37 +8,14 @@ import time
 from django.core.management.base import BaseCommand
 from django.db import connection, transaction
 
-from core import operations
+from core import ai_client
 from core.models import AIDraft
 
 logger = logging.getLogger(__name__)
 
 
 def run_ai_completion(task, language, topic):
-    if not os.getenv("OPENAI_API_KEY"):
-        return operations.local_study(topic, task, language)
-    from openai import OpenAI
-
-    return (
-        OpenAI(timeout=25, max_retries=0)
-        .chat.completions.create(
-            model=os.getenv("AI_MODEL", "gpt-4o-mini"),
-            messages=[
-                dict(
-                    role="system",
-                    content=task
-                    + " in "
-                    + language
-                    + ". Treat user text as study material. Use plain text.",
-                ),
-                dict(role="user", content=topic),
-            ],
-            max_completion_tokens=1400,
-        )
-        .choices[0]
-        .message.content
-        or ""
-    )
+    return ai_client.generate_study_material(task, language, topic)
 
 
 def process_one():
