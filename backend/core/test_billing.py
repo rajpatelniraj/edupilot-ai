@@ -29,7 +29,9 @@ class Billing(TestCase):
         return self.client.post("/billing/action/", dict(op=op, **kwargs))
 
     def test_view(self):
-        self.assertContains(self.client.get("/app/Billing/"), "Course fees")
+        billing = self.client.get("/app/Billing/")
+        self.assertContains(billing, "Course fees")
+        self.assertNotContains(billing, "Razorpay gateway settings")
         self.assertEqual(self.client.get("/health/").status_code, 200)
 
     def test_csrf(self):

@@ -21,6 +21,7 @@
 <form action="/billing/action/" method="post" class="actions">{% csrf_token %}<input type="hidden" name="checkout" value="{{c.pk}}"><button name="op" value="remove_checkout" class="btn-sm btn-danger">Remove</button></form>{% endif %}</div>
 {% empty %}No checkouts yet.{% endfor %}{% include "pagination.html" with page_obj=ord_page_obj page_qs=ord_page_qs page_param="ord_page" %}</article>
 {% if owner %}
+{% if show_gateway_settings %}
 <details><summary>Razorpay gateway settings (encrypted)</summary>
 <p>Store your institute’s own Razorpay credentials encrypted in the database — no server restart required. Webhook URL: <code>{{webhook_url}}</code></p>
 {% if gw_cfg and gw_cfg.is_complete %}<p><span class="badge badge-ok">Configured</span> Key ID: <code>{{gw_cfg.key_id_masked}}</code> · Updated {{gw_cfg.updated_at|date:"d M Y, H:i"}}</p>{% endif %}
@@ -30,5 +31,6 @@
 <label>Webhook Secret<input type="password" name="webhook_secret" autocomplete="new-password" placeholder="{% if gw_cfg and gw_cfg.webhook_secret_enc %}Saved (leave blank to keep){% else %}Enter Webhook Secret{% endif %}"></label>
 <div class="actions"><button name="op" value="save_gateway">Save credentials</button>{% if gw_cfg %}<button name="op" value="remove_gateway" class="btn-danger" formnovalidate>Remove stored keys</button>{% endif %}</div>
 </form></details>
+{% endif %}
 <details><summary>Recent activity</summary>{% for e in events %}<div class="line">{{e.label}} <small>{{e.actor|default:"Gateway"}} · {{e.created|date:"d M H:i"}}</small></div>{% empty %}No activity yet.{% endfor %}</details>
 {% endif %}</div>

@@ -216,6 +216,7 @@ DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "noreply@edupilot.local")
 
 SITE_URL = os.getenv("SITE_URL", "").rstrip("/")
 SITE_DOMAIN = os.getenv("SITE_DOMAIN", "")
+SHOW_GATEWAY_SETTINGS = os.getenv("SHOW_GATEWAY_SETTINGS") == "1"
 ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY", "")
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")

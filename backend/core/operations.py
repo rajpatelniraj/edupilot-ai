@@ -215,6 +215,7 @@ def panel(ctx, students):
         gw_cfg = GatewayConfig.objects.filter(org=org).first()
         ctx.update(
             gw_cfg=gw_cfg,
+            show_gateway_settings=getattr(settings, "SHOW_GATEWAY_SETTINGS", False),
             webhook_url=(
                 (settings.SITE_URL + f"/hooks/razorpay/{org.pk}/")
                 if settings.SITE_URL
