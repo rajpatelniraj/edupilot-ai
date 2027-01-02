@@ -3,7 +3,7 @@ import uuid
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 
 from .models import (
     Answer,
@@ -263,7 +263,8 @@ class CampusTests(TestCase):
         self.assertContains(res, "alert-success")
         self.assertContains(res, "Saved successfully")
 
-    @patch.dict(os.environ, {"OPENAI_API_KEY": ""})
+    @override_settings(GEMINI_API_KEY="")
+    @patch.dict(os.environ, {"OPENAI_API_KEY": "", "GEMINI_API_KEY": ""})
     def test_ai_off(self):
         self.assertContains(
             self.client.post(

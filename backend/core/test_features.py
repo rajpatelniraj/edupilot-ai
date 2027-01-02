@@ -355,7 +355,8 @@ class CoreCoachingFeatureTests(TestCase):
         self.assertContains(res, "Imported 1 student(s), skipped 1.")
         self.assertTrue(Student.objects.filter(name="Rohan", discount=500).exists())
 
-    @patch.dict(os.environ, {"OPENAI_API_KEY": ""})
+    @override_settings(GEMINI_API_KEY="")
+    @patch.dict(os.environ, {"OPENAI_API_KEY": "", "GEMINI_API_KEY": ""})
     def test_ai_drafts_import_mcqs_and_student_doubt_solver(self):
         notes = (
             "Electric current measures the flow of charge. "
@@ -559,7 +560,8 @@ class CoreCoachingFeatureTests(TestCase):
         fp = self.client.get("/app/Fees/?pay_page=2")
         self.assertContains(fp, "pay_page=1")
 
-    @patch.dict(os.environ, {"OPENAI_API_KEY": ""})
+    @override_settings(GEMINI_API_KEY="")
+    @patch.dict(os.environ, {"OPENAI_API_KEY": "", "GEMINI_API_KEY": ""})
     @patch("requests.post")
     def test_sprint3_notice_scoping_doubt_history_instant_mcq_and_bulk_absent(self, send):
         # 1. Teacher notice scoping

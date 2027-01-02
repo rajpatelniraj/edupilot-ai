@@ -53,6 +53,7 @@ class LandingAssistantTests(TestCase):
         self.assertTrue(deva_hits)
         self.assertEqual(deva_hits[0]["id"], "fees-payments")
 
+    @override_settings(GEMINI_API_KEY="")
     @patch.dict(os.environ, {"OPENAI_API_KEY": "", "GEMINI_API_KEY": ""})
     def test_chat_local_rag_grounded_and_no_tenant_leak(self):
         res = self.client.post(

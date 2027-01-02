@@ -752,22 +752,26 @@ def desk(r, page="Overview", pk=None):
 
     if page == "Overview":
         days = []
+        start_7 = today - timedelta(days=6)
+        day_stats = {
+            row["day"]: (row["total"], row["present"])
+            for row in attendance.filter(day__gte=start_7, day__lte=today)
+            .values("day")
+            .annotate(
+                total=Count("id"),
+                present=Count("id", filter=Q(present=True)),
+            )
+        }
+        days = []
         for i in reversed(range(7)):
             dt = today - timedelta(days=i)
-            records = attendance.filter(day=dt)
-            num = records.count()
-            days.append(
-                (
-                    dt,
-                    round(records.filter(present=True).count() * 100 / num)
-                    if num
-                    else None,
-                )
-            )
+            num, pres = day_stats.get(dt, (0, 0))
+            days.append((dt, round(pres * 100 / num) if num else None))
+        marked_today, present_today = day_stats.get(today, (0, 0))
         ctx.update(
             days=days,
-            marked=attendance.filter(day=today).count(),
-            present=attendance.filter(day=today, present=True).count(),
+            marked=marked_today,
+            present=present_today,
             count=students.count(),
             recent=students.order_by("-pk")[:5],
             notices=_announcements_for(org, batches, owner)[:4],
