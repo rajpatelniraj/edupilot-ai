@@ -95,15 +95,6 @@
       </div>
       {% if firebase_on %}
       <p id="fb-status" class="auth-fb-status" role="alert" hidden></p>
-      <details class="void-box fb-email-box">
-        <summary>Sign In With Verified Email</summary>
-        <form id="fb-email-form" class="auth-form">
-          <label>Email<input type="email" name="email" autocomplete="email" placeholder="you@institute.com" required></label>
-          <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
-          <button type="submit">Sign In →</button>
-          <button type="button" id="fb-reset-btn" class="btn-sm btn-outline-app btn-block">Send Reset Link</button>
-        </form>
-      </details>
       {% endif %}
       <div class="auth-divider"><span>Or With Password</span></div>
       {% endif %}

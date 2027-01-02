@@ -8,7 +8,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.models import User
 from django.contrib.auth.views import LoginView
 from django.core.mail import send_mail
@@ -90,8 +90,34 @@ class Headers:
         return res
 
 
+class EmailOrUsernameAuthForm(AuthenticationForm):
+    username = forms.CharField(
+        label="Username or Email",
+        max_length=254,
+        widget=forms.TextInput(
+            attrs={"autofocus": True, "autocomplete": "username", "placeholder": "Enter username or email"}
+        ),
+    )
+    error_messages = {
+        "invalid_login": (
+            "Please enter a correct username or email and password. "
+            "Note that both fields may be case-sensitive."
+        ),
+        "inactive": "This account is inactive.",
+    }
+
+    def clean(self):
+        identifier = (self.cleaned_data.get("username") or "").strip()
+        if "@" in identifier and not User.objects.filter(username=identifier).exists():
+            matches = list(User.objects.filter(email__iexact=identifier)[:2])
+            if len(matches) == 1:
+                self.cleaned_data["username"] = matches[0].username
+        return super().clean()
+
+
 class SignIn(LoginView):
     template_name = "auth.html"
+    authentication_form = EmailOrUsernameAuthForm
 
     def get_context_data(self, **kwargs):
         from .auth_extras import google_enabled

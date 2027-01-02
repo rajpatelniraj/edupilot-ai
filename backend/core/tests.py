@@ -302,3 +302,35 @@ class CampusTests(TestCase):
             ),
             "Draft result",
         )
+
+    def test_login_username_or_email_and_no_verified_email_drawer(self):
+        self.u.email = "OwnerLogin@Example.com"
+        self.u.set_password("StrongPassword123!")
+        self.u.save()
+        anon = Client()
+
+        page = anon.get("/login/")
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "Username or Email")
+        self.assertNotContains(page, "Sign In With Verified Email")
+
+        # Login with username
+        res_u = anon.post("/login/", {"username": self.u.username, "password": "StrongPassword123!"})
+        self.assertEqual(res_u.status_code, 302)
+        anon.logout()
+
+        # Login with email (case-insensitive)
+        res_e = anon.post("/login/", {"username": "ownerlogin@example.com", "password": "StrongPassword123!"})
+        self.assertEqual(res_e.status_code, 302)
+        anon.logout()
+
+        # Wrong password gives neutral error
+        res_bad = anon.post("/login/", {"username": "ownerlogin@example.com", "password": "WrongPassword!"})
+        self.assertEqual(res_bad.status_code, 200)
+        self.assertContains(res_bad, "correct username or email and password")
+
+        # Ambiguous email is not auto-resolved
+        User.objects.create_user("dup_user", email="ownerlogin@example.com", password="StrongPassword123!")
+        res_amb = anon.post("/login/", {"username": "ownerlogin@example.com", "password": "StrongPassword123!"})
+        self.assertEqual(res_amb.status_code, 200)
+        self.assertContains(res_amb, "correct username or email and password")
